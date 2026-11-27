@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Каталог: квартиры в Мерсине — EXEN Real Estate</title>
+<meta name="description" content="12 объектов в Тедже, Томюке, Аяше, Лимонлу и Давултепе: цены, расстояние до моря, статус дома.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;600&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip" href="#main">К содержанию</a>
+<header class="header">
+  <div class="wrap header__row">
+    <a class="logo" href="index.html" aria-label="EXEN Real Estate, на главную"><img src="img/exen-d.png" width="1021" height="219" alt="EXEN"></a>
+    <nav class="nav" id="site-nav" aria-label="Основное меню"><a href="catalog.html" aria-current="page">Каталог</a><a href="index.html#coast">Районы</a><a href="index.html#calc">Рассрочка</a><a href="index.html#steps">Как купить</a><a href="index.html#faq">Вопросы</a><a href="index.html#lead">Контакты</a></nav>
+    <div class="header__tools">
+      <div class="seg" role="group" aria-label="Валюта цен">
+        <button type="button" data-cur="eur" aria-pressed="true">€</button>
+        <button type="button" data-cur="usd" aria-pressed="false">$</button>
+      </div>
+      <a class="header__phone" href="tel:+905315985770"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span class="num">+90 531 598 57 70</span></a>
+      <a class="iconbtn" href="tel:+905315985770" aria-label="Позвонить +90 531 598 57 70"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></a>
+      <a class="btn btn--ink header__cta" href="index.html#lead">Подобрать квартиру</a>
+      <button class="iconbtn" type="button" data-menu aria-expanded="false" aria-controls="site-nav" aria-label="Меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg><span aria-current="page">Каталог</span></nav>
+    <div class="pagehead">
+      <h1>Квартиры в Мерсине</h1>
+      <p><span class="num" data-found>12</span> <span data-found-word>объектов</span> из 12, цены в евро</p>
+    </div>
+    <div class="districts" role="group" aria-label="Районы с запада на восток вдоль моря"><span class="districts__label">Вдоль моря</span><button class="chip" type="button" data-district="all" aria-pressed="true">Все районы <span class="chip__n num">12</span></button><button class="chip" type="button" data-district="tece" aria-pressed="false">Тедже <span class="chip__n num">6</span></button><button class="chip" type="button" data-district="davultepe" aria-pressed="false">Давултепе <span class="chip__n num">1</span></button><button class="chip" type="button" data-district="tomuk" aria-pressed="false">Томюк <span class="chip__n num">3</span></button><button class="chip" type="button" data-district="limonlu" aria-pressed="false">Лимонлу <span class="chip__n num">1</span></button><button class="chip" type="button" data-district="ayash" aria-pressed="false">Аяш <span class="chip__n num">1</span></button></div>
+  </div>
+
+  <div class="filterbar">
+    <div class="wrap filterbar__row">
+      <button class="btn btn--line mfilter" type="button" data-open-filters aria-expanded="false" aria-controls="filters"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Фильтры <span data-active-n></span></button>
+      <form class="filters" id="filters" aria-label="Фильтры каталога" onsubmit="return false">
+        <div class="sheet__head"><h2>Фильтры</h2><button class="iconbtn" style="display:inline-flex" type="button" data-close-filters aria-label="Закрыть фильтры"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+        <fieldset class="field sheet__districts"><legend>Район</legend><div class="optset"><label class="opt"><input type="checkbox" name="d" value="tece"><span>Тедже <span class="chip__n num">6</span></span></label><label class="opt"><input type="checkbox" name="d" value="davultepe"><span>Давултепе <span class="chip__n num">1</span></span></label><label class="opt"><input type="checkbox" name="d" value="tomuk"><span>Томюк <span class="chip__n num">3</span></span></label><label class="opt"><input type="checkbox" name="d" value="limonlu"><span>Лимонлу <span class="chip__n num">1</span></span></label><label class="opt"><input type="checkbox" name="d" value="ayash"><span>Аяш <span class="chip__n num">1</span></span></label></div></fieldset>
+        <fieldset class="field field--seg"><legend>Статус дома</legend>
+          <div class="seg">
+            <label><input type="radio" name="st" value="any" checked><span>Любой</span></label>
+            <label><input type="radio" name="st" value="ready"><span>Готовое</span></label>
+            <label><input type="radio" name="st" value="build"><span>Строится</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="field field--seg"><legend>Спальни</legend>
+          <div class="seg">
+            <label><input type="radio" name="beds" value="any" checked><span>Все</span></label>
+            <label><input type="radio" name="beds" value="1"><span>1</span></label>
+            <label><input type="radio" name="beds" value="2"><span>2</span></label>
+            <label><input type="radio" name="beds" value="3"><span>3+</span></label>
+          </div>
+        </fieldset>
+        <label class="field"><span>Бюджет до</span>
+          <select class="select" name="max"><option value="">Любой</option><option value="50000">50 000 €</option><option value="75000">75 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
+        </label>
+        <label class="field"><span>До моря</span>
+          <select class="select" name="sea"><option value="">Любое расстояние</option><option value="100">до 100 м</option><option value="200">до 200 м</option><option value="350">до 350 м</option><option value="500">до 500 м</option></select>
+        </label>
+        <label class="field"><span>Сортировка</span>
+          <select class="select" name="sort"><option value="pop">Сначала популярные</option><option value="cheap">Сначала дешевле</option><option value="dear">Сначала дороже</option><option value="ppm">По цене за м²</option><option value="sea">Ближе к морю</option></select>
+        </label>
+        <div class="sheet__foot">
+          <button class="btn btn--line" type="button" data-reset>Сбросить</button>
+          <button class="btn btn--ink" type="button" data-close-filters>Показать <span class="num" data-found>12</span><span data-found-word>объектов</span></button>
+        </div>
+      </form>
+      <p class="filterbar__count">Найдено&nbsp;<strong class="num" data-found>12</strong></p>
+    </div>
+  </div>
+
+  <div class="wrap results">
+    <div class="active-row" id="active" aria-live="polite"></div>
+    <div class="empty" id="empty">
+      <h2>По этим условиям объектов нет</h2>
+      <p>Уберите фильтр расстояния до моря или увеличьте бюджет. Или напишите нам: часть проектов ещё не опубликована.</p>
+      <button class="btn btn--line" type="button" data-reset>Сбросить фильтры</button>
+    </div>
+    <div class="grid" id="results" style="margin-top:8px">
+<article class="lot" data-district="tece" data-status="ready" data-beds="4" data-price="400000" data-usd="456120" data-sea="150" data-pop="1" data-ppm="1250">
+  <div class="lot__media">
+    <img src="img/o1_0-800.jpg" width="800" height="600" loading="lazy" alt="Дуплекс 4+1 с видом на море, 320 м², Тедже">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1001</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="400000" data-usd="456120">400 000 €</span></strong><span class="lot__ppm num" data-eur="1250" data-usd="1425" data-suffix="/м²">1 250 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">Дуплекс 4+1 с видом на море, 320 м²</a></h3>
+    <ul class="lot__facts">
+      <li>Тедже</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:43.3%" aria-hidden="true"></span><span class="num">150 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>4+1, 4 спальни</li>
+      <li class="num">320 м²</li>
+    </ul>
+    
+  </div>
+</article>
+<article class="lot" data-district="ayash" data-status="ready" data-beds="2" data-price="200000" data-usd="228060" data-sea="50" data-pop="2" data-ppm="2222">
+  <div class="lot__media">
+    <img src="img/o5_0-800.jpg" width="800" height="600" loading="lazy" alt="2+1 в Alim Palace, 50 м до моря, Аяш">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1005</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="200000" data-usd="228060">200 000 €</span></strong><span class="lot__ppm num" data-eur="2222" data-usd="2534" data-suffix="/м²">2 222 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">2+1 в Alim Palace, 50 м до моря</a></h3>
+    <ul class="lot__facts">
+      <li>Аяш</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:25.0%" aria-hidden="true"></span><span class="num">50 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>2+1, 2 спальни</li>
+      <li class="num">90 м²</li>
+    </ul>
+    
+  </div>
+</article>
+<article class="lot" data-district="davultepe" data-status="ready" data-beds="3" data-price="190000" data-usd="216657" data-sea="200" data-pop="3" data-ppm="1583">
+  <div class="lot__media">
+    <img src="img/o12_0-800.jpg" width="800" height="600" loading="lazy" alt="120 м² с огромной террасой в Armani Silenium, Давултепе">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1012</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="190000" data-usd="216657">190 000 €</span></strong><span class="lot__ppm num" data-eur="1583" data-usd="1805" data-suffix="/м²">1 583 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">120 м² с огромной террасой в Armani Silenium</a></h3>
+    <ul class="lot__facts">
+      <li>Давултепе</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:50.0%" aria-hidden="true"></span><span class="num">200 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>3+1, 3 спальни</li>
+      <li class="num">120 м²</li>
+    </ul>
+    
+  </div>
+</article>
+<article class="lot" data-district="tomuk" data-status="build" data-beds="2" data-price="120000" data-usd="136836" data-sea="100" data-pop="4" data-ppm="1622">
+  <div class="lot__media">
+    <img src="img/o11_0-800.jpg" width="800" height="452" loading="lazy" alt="2+1 в Marina Plus, 100 м до моря, Томюк">
+    <div class="lot__badges"><span class="badge badge--build">Строится</span></div>
+    <span class="lot__code num">Код 1011</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="120000" data-usd="136836">120 000 €</span></strong><span class="lot__ppm num" data-eur="1622" data-usd="1849" data-suffix="/м²">1 622 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">2+1 в Marina Plus, 100 м до моря</a></h3>
+    <ul class="lot__facts">
+      <li>Томюк</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:35.4%" aria-hidden="true"></span><span class="num">100 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>2+1, 2 спальни</li>
+      <li class="num">74 м²</li>
+    </ul>
+    <p class="lot__plan">Рассрочка от застройщика: <span class="ph">[взнос, срок]</span></p>
+  </div>
+</article>
+<article class="lot" data-district="tece" data-status="build" data-beds="1" data-price="74000" data-usd="84382" data-sea="30" data-pop="5" data-ppm="1721">
+  <div class="lot__media">
+    <img src="img/o2_0-800.jpg" width="800" height="600" loading="lazy" alt="1+1 в Good Life, 30 м до моря, Тедже">
+    <div class="lot__badges"><span class="badge badge--build">Строится</span></div>
+    <span class="lot__code num">Код 1002</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="74000" data-usd="84382">74 000 €</span></strong><span class="lot__ppm num" data-eur="1721" data-usd="1962" data-suffix="/м²">1 721 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">1+1 в Good Life, 30 м до моря</a></h3>
+    <ul class="lot__facts">
+      <li>Тедже</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:19.4%" aria-hidden="true"></span><span class="num">30 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>1+1, 1 спальня</li>
+      <li class="num">43 м²</li>
+    </ul>
+    <p class="lot__plan">Рассрочка от застройщика: <span class="ph">[взнос, срок]</span></p>
+  </div>
+</article>
+<article class="lot" data-district="tece" data-status="ready" data-beds="2" data-price="72000" data-usd="82102" data-sea="500" data-pop="6" data-ppm="1200">
+  <div class="lot__media">
+    <img src="img/o6_0-800.jpg" width="800" height="450" loading="lazy" alt="2+1 на последнем этаже, Vera Life, Тедже">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1006</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="72000" data-usd="82102">72 000 €</span></strong><span class="lot__ppm num" data-eur="1200" data-usd="1368" data-suffix="/м²">1 200 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">2+1 на последнем этаже, Vera Life</a></h3>
+    <ul class="lot__facts">
+      <li>Тедже</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:79.1%" aria-hidden="true"></span><span class="num">500 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>2+1, 2 спальни</li>
+      <li class="num">60 м²</li>
+    </ul>
+    
+  </div>
+</article>
+<aside class="insert" aria-label="Подбор вне каталога">
+  <div>
+    <h3>Не нашли подходящее? Пришлём проекты, которых ещё нет на сайте</h3>
+    <p>Сверим ваш бюджет и цель с проектами застройщиков и закрытыми стартами продаж. Ответим в рабочее время, можно голосовым сообщением.</p>
+  </div>
+  <div class="insert__actions">
+    <a class="btn btn--tg" href="https://t.me/[TELEGRAM]"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11.4l6.4 2.3L12 20.5l3.2-4.3L19.6 19 21 4z"/><path d="M9.4 13.7 21 4"/></svg>Telegram</a>
+    <a class="btn btn--wa" href="https://wa.me/905315985770"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/><path d="M9.2 8.8c0 3.3 2.7 6 6 6l.9-1.6-2-.9-.9.8a3.6 3.6 0 0 1-2.3-2.3l.8-.9-.9-2-1.6.9z"/></svg>WhatsApp</a>
+  </div>
+</aside>
+<article class="lot" data-district="tece" data-status="ready" data-beds="2" data-price="69000" data-usd="78681" data-sea="800" data-pop="7" data-ppm="986">
+  <div class="lot__media">
+    <img src="img/o8_0-800.jpg" width="800" height="600" loading="lazy" alt="2+1 в Ceylan Plaza, 70 м², Тедже">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1008</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="69000" data-usd="78681">69 000 €</span></strong><span class="lot__ppm num" data-eur="986" data-usd="1124" data-suffix="/м²">986 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">2+1 в Ceylan Plaza, 70 м²</a></h3>
+    <ul class="lot__facts">
+      <li>Тедже</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:100.0%" aria-hidden="true"></span><span class="num">800 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>2+1, 2 спальни</li>
+      <li class="num">70 м²</li>
+    </ul>
+    
+  </div>
+</article>
+<article class="lot" data-district="tece" data-status="build" data-beds="1" data-price="65000" data-usd="74120" data-sea="350" data-pop="8" data-ppm="1275">
+  <div class="lot__media">
+    <img src="img/o10_0-800.jpg" width="800" height="450" loading="lazy" alt="1+1 в İmpera Starlit от застройщика, Тедже">
+    <div class="lot__badges"><span class="badge badge--build">Строится</span></div>
+    <span class="lot__code num">Код 1010</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="65000" data-usd="74120">65 000 €</span></strong><span class="lot__ppm num" data-eur="1275" data-usd="1453" data-suffix="/м²">1 275 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">1+1 в İmpera Starlit от застройщика</a></h3>
+    <ul class="lot__facts">
+      <li>Тедже</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:66.1%" aria-hidden="true"></span><span class="num">350 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>1+1, 1 спальня</li>
+      <li class="num">51 м²</li>
+    </ul>
+    <p class="lot__plan">Рассрочка от застройщика: <span class="ph">[взнос, срок]</span></p>
+  </div>
+</article>
+<article class="lot" data-district="tece" data-status="ready" data-beds="1" data-price="64000" data-usd="72979" data-sea="300" data-pop="9">
+  <div class="lot__media">
+    <img src="img/o9_0-800.jpg" width="800" height="600" loading="lazy" alt="Дуплекс 1+1 в Tece Prime, Тедже">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1009</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="64000" data-usd="72979">64 000 €</span></strong></p>
+    <h3 class="lot__title"><a href="object.html">Дуплекс 1+1 в Tece Prime</a></h3>
+    <ul class="lot__facts">
+      <li>Тедже</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:61.2%" aria-hidden="true"></span><span class="num">300 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>1+1, 1 спальня</li>
+      <li><span class="ph">[площадь]</span></li>
+    </ul>
+    
+  </div>
+</article>
+<article class="lot" data-district="tomuk" data-status="ready" data-beds="1" data-price="58000" data-usd="66137" data-sea="350" data-pop="10" data-ppm="1160">
+  <div class="lot__media">
+    <img src="img/o3_0-800.jpg" width="450" height="800" loading="lazy" alt="1+1 в Aquamarin с видом на море, Томюк">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1003</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="58000" data-usd="66137">58 000 €</span></strong><span class="lot__ppm num" data-eur="1160" data-usd="1323" data-suffix="/м²">1 160 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">1+1 в Aquamarin с видом на море</a></h3>
+    <ul class="lot__facts">
+      <li>Томюк</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:66.1%" aria-hidden="true"></span><span class="num">350 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>1+1, 1 спальня</li>
+      <li class="num">50 м²</li>
+    </ul>
+    
+  </div>
+</article>
+<article class="lot" data-district="limonlu" data-status="build" data-beds="1" data-price="45000" data-usd="51314" data-sea="200" data-pop="11" data-ppm="1000">
+  <div class="lot__media">
+    <img src="img/o7_0-800.jpg" width="800" height="450" loading="lazy" alt="1+1 в Royalp Lemas в рассрочку, Лимонлу">
+    <div class="lot__badges"><span class="badge badge--build">Строится</span></div>
+    <span class="lot__code num">Код 1007</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="45000" data-usd="51314">45 000 €</span></strong><span class="lot__ppm num" data-eur="1000" data-usd="1140" data-suffix="/м²">1 000 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">1+1 в Royalp Lemas в рассрочку</a></h3>
+    <ul class="lot__facts">
+      <li>Лимонлу</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:50.0%" aria-hidden="true"></span><span class="num">200 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>1+1, 1 спальня</li>
+      <li class="num">45 м²</li>
+    </ul>
+    <p class="lot__plan">Рассрочка от застройщика: <span class="ph">[взнос, срок]</span></p>
+  </div>
+</article>
+<article class="lot" data-district="tomuk" data-status="ready" data-beds="1" data-price="38000" data-usd="43331" data-sea="350" data-pop="12" data-ppm="826">
+  <div class="lot__media">
+    <img src="img/o4_0-800.jpg" width="800" height="450" loading="lazy" alt="1+1 в Томюке за 38 000 €, Томюк">
+    <div class="lot__badges"><span class="badge badge--ready">Готовое</span></div>
+    <span class="lot__code num">Код 1004</span>
+  </div>
+  <div class="lot__body">
+    <p class="lot__price"><strong><span class="num" data-eur="38000" data-usd="43331">38 000 €</span></strong><span class="lot__ppm num" data-eur="826" data-usd="942" data-suffix="/м²">826 €/м²</span></p>
+    <h3 class="lot__title"><a href="object.html">1+1 в Томюке за 38 000 €</a></h3>
+    <ul class="lot__facts">
+      <li>Томюк</li>
+      <li><span class="to-sea"><span class="to-sea__scale" style="--p:66.1%" aria-hidden="true"></span><span class="num">350 м до моря</span></span></li>
+    </ul>
+    <ul class="lot__facts">
+      <li>1+1, 1 спальня</li>
+      <li class="num">46 м²</li>
+    </ul>
+    
+  </div>
+</article></div>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div>
+      <img src="img/exen-w.png" width="1021" height="219" alt="EXEN Real Estate">
+      <p class="footer__about">Агентство недвижимости в Мерсине: новостройки и готовые квартиры у моря, рассрочка от застройщика.</p>
+    </div>
+    <div>
+      <p class="footer__h">Районы</p>
+      <ul><li><a href="catalog.html?d=tece">Тедже, 6</a></li><li><a href="catalog.html?d=davultepe">Давултепе, 1</a></li><li><a href="catalog.html?d=tomuk">Томюк, 3</a></li><li><a href="catalog.html?d=limonlu">Лимонлу, 1</a></li><li><a href="catalog.html?d=ayash">Аяш, 1</a></li></ul>
+    </div>
+    <div>
+      <p class="footer__h">Покупателю</p>
+      <ul>
+        <li><a href="catalog.html">Каталог, 12 объектов</a></li>
+        <li><a href="index.html#calc">Рассрочка и расходы</a></li>
+        <li><a href="index.html#steps">Как проходит покупка</a></li>
+        <li><a href="index.html#faq">Вопросы и ответы</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="footer__h">Офис в Мерсине</p>
+      <ul>
+        <li><a href="tel:+905315985770" class="num">+90 531 598 57 70</a></li>
+        <li><a href="https://wa.me/905315985770">WhatsApp</a></li>
+        <li><a href="https://t.me/[TELEGRAM]">Telegram <span class="ph">[ник]</span></a></li>
+        <li><span class="ph">[АДРЕС ОФИСА]</span></li>
+        <li><span class="ph">[ЧАСЫ РАБОТЫ]</span></li>
+        <li>Лицензия <span class="ph">[№ TAŞINMAZ TİCARETİ YETKİ BELGESİ]</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer__base">
+    <span>© EXEN Real Estate, Mersin, Türkiye</span>
+    <a href="#">Политика конфиденциальности <span class="ph">[ссылка]</span></a>
+  </div>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

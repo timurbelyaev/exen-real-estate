@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>EXEN — Галерея, объект на телефоне</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&amp;display=swap">
+<style>
+body{margin:0;background:#F3F1EC}
+a{color:#125FAE}a:hover{color:#0B3F78}
+</style>
+</helmet>
+<div style="width: 390px; height: 2150px; position: relative; overflow: hidden; background: #F3F1EC; color: #0B1220; font-family: 'Geologica', system-ui, sans-serif; font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums">
+
+<header style="height: 56px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-bottom: 1px solid #DCD8CF">
+<a href="B-Home.dc.html" aria-label="Назад в каталог" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0B1220"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<img src="/_blob/98210b82cd1dc22fc60f9eeabb83626c" alt="EXEN" style="height: 18px; width: auto">
+<button type="button" aria-label="Сохранить в избранное" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; color: #0B1220"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></button>
+</header>
+
+<figure style="margin: 0; position: relative; height: 320px">
+<img src="/_blob/016f32695cbf2d33efbd9c4da2b204b0" alt="Гостиная с выходом на балкон и видом на море" style="width: 100%; height: 100%; object-fit: cover; display: block; clip-path: polygon(0 0, 100% 0, 100% 100%, 44px 100%, 0 calc(100% - 44px))">
+<sc-if value="{{signature}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" style="position: absolute; left: 0; bottom: 0"><defs><linearGradient id="bo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1FB6FF"></stop><stop offset="0.5" stop-color="#1A8FE3"></stop><stop offset="0.5" stop-color="#2DB84B"></stop><stop offset="1" stop-color="#5BD63E"></stop></linearGradient></defs><polygon points="0,0 44,44 34,44 0,10" fill="url(#bo)"></polygon></svg></sc-if>
+<span style="position: absolute; right: 12px; bottom: 12px; font-size: 12px; padding: 4px 10px; border-radius: 3px; background: #FFFFFF">Фото 1 из 12 · видео</span>
+</figure>
+
+<section style="padding: 20px 16px 8px; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; color: #5B6472">Аяш, Мерсин · код 1005 · <span style="color: #1F7A35; font-weight: 500">Готовое</span></p>
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 30px; line-height: 1.12; letter-spacing: -0.01em">2+1 в Alim Palace, в&nbsp;50&nbsp;м от моря</h1>
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid #0B1220; margin-top: 8px">
+<span style="font-size: 26px; font-weight: 600">200 000 €</span>
+<span style="font-size: 13px; color: #5B6472">2 222 € за м²</span>
+</div>
+</section>
+
+<section aria-label="Характеристики" style="padding: 0 16px 16px">
+<dl style="margin: 0; display: flex; flex-direction: column">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="7">
+<div style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #DCD8CF; font-size: 14px"><dt style="color: #5B6472">{{f.k}}</dt><dd style="margin: 0; font-weight: 500; text-align: right">{{f.v}}</dd></div>
+</sc-for>
+</dl>
+</section>
+
+<section style="padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 22px">О квартире</h2>
+<p style="margin: 0; color: #2A3342; font-size: 15px">Открытая кухня-гостиная и балкон с видом на море. [ОПИСАНИЕ ОБЪЕКТА]</p>
+</section>
+
+<section style="padding: 0 16px 20px">
+<div style="background: #FFFFFF; border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 22px">Сколько стоит сделка</h2>
+<ul style="list-style: none; margin: 0; padding: 0; font-size: 14px">
+<li style="display: flex; justify-content: space-between; padding: 8px 0"><span style="color: #5B6472">Квартира</span><span>200 000 €</span></li>
+<li style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #ECE9E2"><span style="color: #5B6472">Налог на ТАПУ</span><span>[СУММА]</span></li>
+<li style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #ECE9E2"><span style="color: #5B6472">Перевод и нотариус</span><span>[СУММА]</span></li>
+<li style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #ECE9E2"><span style="color: #5B6472">Услуги агентства</span><span>[УСЛОВИЯ]</span></li>
+<li style="display: flex; justify-content: space-between; padding: 10px 0 0; border-top: 1px solid #0B1220; font-weight: 600"><span>Итого</span><span>[ИТОГО]</span></li>
+</ul>
+</div>
+</section>
+
+<section style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 22px">Район Аяш</h2>
+<div style="height: 160px; border-radius: 6px; border: 1px dashed #B9B3A6; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5B6472; background: #ECE9E2">Карта: объект и пляж</div>
+<ul style="list-style: none; margin: 0; padding: 0; font-size: 14px">
+<li style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #DCD8CF"><span style="color: #5B6472">Пляж</span><span>50 м</span></li>
+<li style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #DCD8CF"><span style="color: #5B6472">Супермаркет</span><span>[М]</span></li>
+<li style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #DCD8CF"><span style="color: #5B6472">Центр Мерсина</span><span>[КМ]</span></li>
+<li style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #DCD8CF"><span style="color: #5B6472">Аэропорт</span><span>[КМ]</span></li>
+</ul>
+</section>
+
+<section style="padding: 0 16px 20px">
+<div style="background: #0B1220; color: #E6EBF2; border-radius: 6px; padding: 18px; display: flex; gap: 14px; align-items: center">
+<div style="width: 56px; height: 56px; border-radius: 50%; background: #2A3342; flex: none; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #A3ADBC">[ФОТО]</div>
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-weight: 500">[ИМЯ АГЕНТА]</span><span style="font-size: 13px; color: #A3ADBC">Ведёт объект · говорит по-русски</span></div>
+<a href="#tg" aria-label="Написать агенту в Telegram" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(230,235,242,0.2); border-radius: 4px; color: #E6EBF2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2.5L11.5 20 15 15.5l4.5 3.5z"></path><path d="m9 13.5 6-4.5"></path></svg></a>
+</div>
+</section>
+
+<section style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 22px">Похожие</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<a href="#o12" style="display: flex; flex-direction: column; gap: 6px; color: #0B1220; text-decoration: none"><img src="/_blob/8342414d53e6f5cb1703b64d48126ca1" alt="" style="width: 100%; height: 110px; object-fit: cover; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%)"><span style="font-size: 13px">Armani Silenium · 120 м²</span><span style="font-weight: 600; font-size: 14px">190 000 €</span></a>
+<a href="#o11" style="display: flex; flex-direction: column; gap: 6px; color: #0B1220; text-decoration: none"><img src="/_blob/43e552038025c68d77b46ddc43c4d672" alt="" style="width: 100%; height: 110px; object-fit: cover; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%)"><span style="font-size: 13px">Marina Plus · 74 м²</span><span style="font-weight: 600; font-size: 14px">120 000 €</span></a>
+</div>
+</section>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 20px; background: #FFFFFF; border-top: 1px solid #DCD8CF; display: flex; gap: 8px">
+<a href="#wa" style="flex: 1; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #0B1220; color: #0B1220; text-decoration: none; font-weight: 500; border-radius: 4px">WhatsApp</a>
+<a href="#lead" style="flex: 1.4; height: 48px; display: flex; align-items: center; justify-content: center; background: #0B1220; color: #FFFFFF; text-decoration: none; font-weight: 500; border-radius: 4px">Видеопоказ</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"signature":{"editor":"boolean","default":true},"$preview":{"width":390,"height":2150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      signature: this.props.signature ?? true,
+      facts: [
+        { k: 'Планировка', v: '2+1, две спальни' },
+        { k: 'Площадь', v: '90 м²' },
+        { k: 'До моря', v: '50 м' },
+        { k: 'Вид', v: 'Море, с балкона' },
+        { k: 'Этаж', v: '[ЭТАЖ / ЭТАЖНОСТЬ]' },
+        { k: 'Инфраструктура ЖК', v: '[БАССЕЙН, ПАРКОВКА]' },
+        { k: 'Состояние', v: 'Готово к заселению' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+/* Fixes from the Impeccable critique + detector run (2026-11-28). Loaded last so the template stays untouched. */
+
+/* Primary buttons: the light blue gradient put white text at 3.4:1; a flat brand blue gives ~7:1. */
+:root{
+  --sand-gr:#17589E;
+  --sh-sand:0 10px 20px -12px rgba(11,18,32,.45);
+  --exg:#164C8F;
+  /* Radial spotlight removed from dark bands (quiz, team, lead form). */
+  --grad:linear-gradient(160deg,#123E73 0%,#0B2546 100%);
+}
+.btn-sand:hover{filter:none;background:#0F3463;box-shadow:0 12px 22px -12px rgba(11,18,32,.5)}
+
+/* Gradient text in the hero headline: emphasis now comes from the line break, not a fill. */
+.xg{background:none;-webkit-background-clip:initial;background-clip:initial;color:inherit}
+
+/* Two-tone headings: a recoloured phrase in every heading reads as template chrome. */
+.h2 em,h1 em,h3 em,.band-sea .h2 em,.lead .h2 em{color:inherit}
+
+/* Hero: one headline, one primary action, the search bar. The feed duplicated the catalog below. */
+.hero-in{justify-content:flex-start}
+
+/* Chip counters were 3.7–4.1:1. */
+.chip em{opacity:1;color:inherit;font-weight:600}
+
+/* Decorative glows and the infinite pulsing dot. */
+.stat-sea::before,.rev.big::before{display:none}
+.fh i{animation:none;box-shadow:none}
+.fab-wa{box-shadow:0 10px 20px -10px rgba(11,18,32,.45)}
+
+/* The mobile dock already carries WhatsApp; a second floating button competed with it. */
+@media (max-width:760px){.fab-wa{display:none}}
+
+/* Cookie notice as a slim bottom bar instead of a card over the hero. */
+.ck{left:0;right:0;bottom:0;width:auto;max-width:none;border-radius:0;padding:12px max(16px,calc((100% - 1280px)/2));flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 20px;box-shadow:0 -8px 24px -16px rgba(11,18,32,.35)}
+.ck .ck-h i{display:none}
+.ck p{flex:1 1 360px}
+.ck-b{flex:0 0 auto;grid-template-columns:auto auto}
+
+/* Undersized functional text (7–10.5px). */
+.logo-s{font-size:11px;letter-spacing:.08em}
+.xt-lang span{font-size:12px}
+
+/* Dark form fields: placeholder tinted from the foreground, 4.3:1 -> ~5.5:1. */
+.inp-dk input::placeholder{color:rgba(255,255,255,.74)}
+
+/* Object page: "more photos" tile text sat at 2.5:1 over the blurred image. */
+.g-more img{filter:blur(18px) brightness(.38)}
+
+/* Empty catalog state: an 86px icon tile stacked over the heading. */
+.empty .em-i{width:auto;height:auto;background:none;box-shadow:none;border:0}
+.empty h2{font-family:var(--fd);font-weight:300;font-size:32px;line-height:1.1;letter-spacing:-.035em;margin:0}
+
+/* Measure and rag. */
+.faq-a p{max-width:68ch}
+h1,h2,h3,.h2{text-wrap:balance}
+p{text-wrap:pretty}
+.faq{padding-top:4px}
+
+/* Mobile catalog carousel: a clearer peek of the next card signals that the row scrolls. */
+@media (max-width:760px){
+  .pop,.oth{grid-auto-columns:78%}
+}
+
+/* Browser surfaces themed from the palette. */
+::selection{background:#CFE3F8;color:#0B1220}
+:focus-visible{outline:2px solid #1A8FE3;outline-offset:3px}
+input,select,textarea{accent-color:#17589E;caret-color:#17589E}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Gradient fills on dark buttons, chips and icons: flat brand blue instead. */
+.btn-sea,.ps,.burger,.ib[aria-pressed="true"],.chip[aria-pressed="true"],.chip.on,.cy-tag,.ftr .fc i,.fc i.k{background:#164C8F!important}
+.btn-sea:hover{background:#0F3463!important}
+
+/* Second detector pass. */
+.inp-dk .tel input::placeholder{color:rgba(255,255,255,.74)}
+.logo .logo-s,.ftr .logo-s{font-size:11px!important;letter-spacing:.08em!important}
+.g-more::after{content:"";position:absolute;inset:0;background:rgba(8,14,26,.5)}
+.g-more-in{z-index:1}

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>EXEN — Сигнал, главная</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&amp;family=Onest:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0B1220}
+a{color:#5CC8FF}a:hover{color:#9ADDFF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0B1220; color: #E6EBF2; font-family: 'Onest', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<header style="position: relative; border-bottom: 1px solid rgba(230,235,242,0.08)">
+<div style="max-width: 1360px; margin: 0 auto; padding: 18px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
+<a href="#top" aria-label="EXEN Real Estate, на главную" style="display: flex; align-items: center"><img src="/_blob/cb05777703ac9d4c0838a71604c99d8c" alt="EXEN" style="height: 22px; width: auto; display: block"></a>
+<nav aria-label="Основное меню" style="display: flex; flex-wrap: wrap; gap: 4px 24px; flex: 1 1 360px">
+<a href="#catalog" style="color: #E6EBF2; text-decoration: none; font-size: 14px; padding: 10px 0; border-bottom: 2px solid #1FB6FF">Каталог</a>
+<a href="#districts" style="color: #A3ADBC; text-decoration: none; font-size: 14px; padding: 10px 0">Районы</a>
+<a href="#plan" style="color: #A3ADBC; text-decoration: none; font-size: 14px; padding: 10px 0">Рассрочка</a>
+<a href="#steps" style="color: #A3ADBC; text-decoration: none; font-size: 14px; padding: 10px 0">Как купить</a>
+<a href="#about" style="color: #A3ADBC; text-decoration: none; font-size: 14px; padding: 10px 0">Об агентстве</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="tel:+905315985770" style="color: #E6EBF2; text-decoration: none; font-family: 'IBM Plex Mono', monospace; font-size: 13px; padding: 10px 6px">+90 531 598 57 70</a>
+<a href="#tg" aria-label="Написать в Telegram" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(230,235,242,0.14); border-radius: 10px; color: #E6EBF2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2.5L11.5 20 15 15.5l4.5 3.5z"></path><path d="m9 13.5 6-4.5"></path></svg></a>
+<a href="#wa" aria-label="Написать в WhatsApp" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(230,235,242,0.14); border-radius: 10px; color: #E6EBF2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"></path><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-1-.4-1.9-1.3-2.3-2.3l.8-1-1-2z"></path></svg></a>
+<a href="#quiz" style="height: 44px; display: flex; align-items: center; padding: 0 18px; background: #3FCB4A; color: #0B1220; text-decoration: none; font-weight: 600; font-size: 14px; border-radius: 10px">Подобрать квартиру</a>
+</div>
+</div>
+<sc-if value="{{signature}}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, rgba(31,182,255,0) 0%, #1FB6FF 22%, #1A8FE3 48%, #2DB84B 52%, #5BD63E 78%, rgba(91,214,62,0) 100%)"></div>
+</sc-if>
+</header>
+
+<section id="top" style="max-width: 1360px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px) 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 24px; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8C97A8">Мерсин · Турция · недвижимость у моря</p>
+<h1 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.12; letter-spacing: -0.01em">Квартиры у моря в Мерсине. Цена, планировка и рассрочка — сразу.</h1>
+<p style="margin: 0; color: #A3ADBC; font-size: 16px; max-width: 520px">12 объектов в каталоге: новостройки и готовое жильё от 38 000 € до 400 000 €. Подбираем под бюджет, показываем онлайн и ведём сделку до ключей.</p>
+</div>
+<form aria-label="Поиск объектов" style="background: #111A2B; border: 1px solid rgba(230,235,242,0.08); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8C97A8">Район
+<select style="height: 44px; background: #0B1220; color: #E6EBF2; border: 1px solid rgba(230,235,242,0.14); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px"><option>Все районы</option><option>Тедже</option><option>Томюк</option><option>Давултепе</option><option>Лимонлу</option><option>Аяш</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8C97A8">Бюджет до
+<select style="height: 44px; background: #0B1220; color: #E6EBF2; border: 1px solid rgba(230,235,242,0.14); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px"><option>75 000 €</option><option>120 000 €</option><option>200 000 €</option><option>Без ограничений</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8C97A8">Планировка
+<select style="height: 44px; background: #0B1220; color: #E6EBF2; border: 1px solid rgba(230,235,242,0.14); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px"><option>Любая</option><option>1+1</option><option>2+1</option><option>3+1 и больше</option></select></label>
+<button type="submit" style="height: 44px; background: #1FB6FF; color: #0B1220; border: 0; border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer">Показать 12</button>
+</form>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); border-top: 1px solid rgba(230,235,242,0.08)">
+<div style="padding: 14px 16px 0 0; display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #8C97A8">Объектов</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 500">12</dd></div>
+<div style="padding: 14px 16px 0 0; display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #8C97A8">Районов</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 500">5</dd></div>
+<div style="padding: 14px 16px 0 0; display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #8C97A8">Вход от</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 500">38 000 €</dd></div>
+<div style="padding: 14px 16px 0 0; display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; color: #8C97A8">Ближе всего к морю</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 500">30 м</dd></div>
+</dl>
+</div>
+<figure style="margin: 0; position: relative; border-radius: 16px; overflow: hidden; min-height: 460px; background: #111A2B">
+<img src="/_blob/1d8045fab4e7b5253c243d1f75f1edae" alt="Набережная Мерсина с высоты" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<figcaption style="position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between">
+<span style="background: rgba(11,18,32,0.86); padding: 10px 14px; border-radius: 10px; font-size: 13px; display: flex; gap: 10px; align-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1FB6FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Мерсин, набережная Средиземного моря</span>
+<a href="#map" style="background: rgba(11,18,32,0.86); padding: 10px 14px; border-radius: 10px; font-size: 13px; color: #E6EBF2; text-decoration: none">Все объекты на карте</a>
+</figcaption>
+</figure>
+</section>
+
+<section id="districts" style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px)">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px">
+<h2 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 20px; display: flex; gap: 12px; align-items: center"><svg aria-hidden="true" width="22" height="14" viewBox="0 0 115 72"><polygon points="0,0 18.9,0 47.2,35.7 28.8,59.4 57.7,50 76.6,72 0,72 27.3,35.7" fill="#1FB6FF"></polygon><polygon points="40.9,0 114.4,0 85.4,35.7 114.4,72 95.9,72 67.8,35.7 88.8,12.2 51.8,12.2" fill="#3FCB4A"></polygon></svg>Районы</h2>
+<a href="#map" style="font-size: 14px">Открыть на карте</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border: 1px solid rgba(230,235,242,0.08); border-radius: 14px; overflow: hidden">
+<sc-for list="{{districts}}" as="d" hint-placeholder-count="5">
+<a href="#catalog" style="display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; color: #E6EBF2; text-decoration: none; border-right: 1px solid rgba(230,235,242,0.08); background: #0E1626">
+<span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 16px">{{d.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8C97A8">{{d.count}}</span></span>
+<span style="display: flex; justify-content: space-between; font-size: 13px; color: #A3ADBC"><span>от</span><span style="font-family: 'IBM Plex Mono', monospace; color: #E6EBF2">{{d.from}}</span></span>
+<span style="display: flex; justify-content: space-between; font-size: 13px; color: #A3ADBC"><span>до моря</span><span style="font-family: 'IBM Plex Mono', monospace; color: #E6EBF2">{{d.sea}}</span></span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section id="catalog" style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px">
+<h2 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 20px">Каталог <span style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #8C97A8; font-weight: 400">12</span></h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" aria-pressed="true" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #1FB6FF; background: rgba(31,182,255,0.12); color: #E6EBF2; font: inherit; font-size: 13px">Все</button>
+<button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(230,235,242,0.14); background: transparent; color: #A3ADBC; font: inherit; font-size: 13px">Готовое</button>
+<button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(230,235,242,0.14); background: transparent; color: #A3ADBC; font: inherit; font-size: 13px">Строится</button>
+<button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(230,235,242,0.14); background: transparent; color: #A3ADBC; font: inherit; font-size: 13px">До 300 м от моря</button>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #8C97A8">Сортировка
+<select style="height: 36px; background: #0B1220; color: #E6EBF2; border: 1px solid rgba(230,235,242,0.14); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px"><option>Цена за м²</option><option>Цена</option><option>До моря</option></select></label>
+</div>
+</div>
+<div role="table" aria-label="Объекты" style="border: 1px solid rgba(230,235,242,0.08); border-radius: 14px; overflow: hidden">
+<div role="row" style="display: flex; flex-wrap: wrap; gap: 16px; padding: 10px 16px; background: #0E1626; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #8C97A8">
+<span role="columnheader" style="flex: 3 1 320px">Объект</span>
+<span role="columnheader" style="flex: 1 1 110px">Планировка</span>
+<span role="columnheader" style="flex: 1 1 90px">До моря</span>
+<span role="columnheader" style="flex: 1 1 100px">Статус</span>
+<span role="columnheader" style="flex: 1 1 90px; text-align: right">€ / м²</span>
+<span role="columnheader" style="flex: 1 1 120px; text-align: right">Цена</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<a role="row" href="A-Object.dc.html" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 16px; border-top: 1px solid rgba(230,235,242,0.08); color: #E6EBF2; text-decoration: none">
+<span role="cell" style="flex: 3 1 320px; display: flex; gap: 14px; align-items: center; min-width: 0"><img src="{{r.img}}" alt="" style="width: 104px; height: 68px; object-fit: cover; border-radius: 8px; flex: none"><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{r.name}}</span><span style="font-size: 13px; color: #8C97A8">{{r.district}} · код {{r.code}}</span></span></span>
+<span role="cell" style="flex: 1 1 110px; font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{r.plan}}</span>
+<span role="cell" style="flex: 1 1 90px; font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{r.sea}}</span>
+<span role="cell" style="flex: 1 1 100px"><span style="font-size: 12px; padding: 4px 8px; border-radius: 6px; background: {{r.stBg}}; color: {{r.stFg}}">{{r.status}}</span></span>
+<span role="cell" style="flex: 1 1 90px; text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #A3ADBC">{{r.ppm}}</span>
+<span role="cell" style="flex: 1 1 120px; text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 500">{{r.price}}</span>
+</a>
+</sc-for>
+<div style="display: flex; justify-content: center; padding: 14px; border-top: 1px solid rgba(230,235,242,0.08)"><a href="#catalog" style="font-size: 14px">Показать ещё 6 объектов</a></div>
+</div>
+</section>
+
+<section id="plan" style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 24px">
+<div style="background: #111A2B; border: 1px solid rgba(230,235,242,0.08); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 20px">Рассрочка от застройщика</h2><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8C97A8">пример расчёта</span></div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #A3ADBC"><span style="display: flex; justify-content: space-between">Стоимость <span style="font-family: 'IBM Plex Mono', monospace; color: #E6EBF2">120 000 €</span></span><input type="range" min="38000" max="400000" value="120000" style="width: 100%; accent-color: #1FB6FF"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #A3ADBC"><span style="display: flex; justify-content: space-between">Первый взнос <span style="font-family: 'IBM Plex Mono', monospace; color: #E6EBF2">30% · 36 000 €</span></span><input type="range" min="20" max="70" value="30" style="width: 100%; accent-color: #1FB6FF"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #A3ADBC"><span style="display: flex; justify-content: space-between">Срок <span style="font-family: 'IBM Plex Mono', monospace; color: #E6EBF2">24 мес</span></span><input type="range" min="6" max="48" value="24" style="width: 100%; accent-color: #1FB6FF"></label>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; padding-top: 16px; border-top: 1px solid rgba(230,235,242,0.08)">
+<div><div style="font-size: 13px; color: #A3ADBC">Ежемесячный платёж</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 32px; font-weight: 500; color: #5BD63E">3 500 €</div></div>
+<a href="#lead" style="height: 44px; display: flex; align-items: center; padding: 0 18px; border: 1px solid rgba(230,235,242,0.2); border-radius: 10px; color: #E6EBF2; text-decoration: none; font-size: 14px">Объекты с рассрочкой</a>
+</div>
+<p style="margin: 0; font-size: 12px; color: #8C97A8">Условия задаёт застройщик: проценты, взнос и срок уточняем по каждому объекту.</p>
+</div>
+<div id="quiz" style="background: #111A2B; border: 1px solid rgba(230,235,242,0.08); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 20px">Подбор за 6 вопросов</h2><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8C97A8">шаг 2 из 6</span></div>
+<div aria-hidden="true" style="height: 4px; background: rgba(230,235,242,0.08); border-radius: 2px; overflow: hidden"><sc-if value="{{signature}}" hint-placeholder-val="{{ true }}"><div style="width: 33%; height: 100%; background: linear-gradient(90deg, #1FB6FF, #2DB84B 70%, #5BD63E)"></div></sc-if><sc-if value="{{flat}}" hint-placeholder-val="{{ false }}"><div style="width: 33%; height: 100%; background: #1FB6FF"></div></sc-if></div>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<legend style="font-size: 17px; font-weight: 600; margin-bottom: 12px">Какой бюджет рассматриваете?</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid rgba(230,235,242,0.14); border-radius: 10px; font-size: 14px"><input type="radio" name="b" style="accent-color: #1FB6FF">До 60 000 €</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid #1FB6FF; background: rgba(31,182,255,0.1); border-radius: 10px; font-size: 14px"><input type="radio" name="b" checked style="accent-color: #1FB6FF">60–100 000 €</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid rgba(230,235,242,0.14); border-radius: 10px; font-size: 14px"><input type="radio" name="b" style="accent-color: #1FB6FF">100–200 000 €</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid rgba(230,235,242,0.14); border-radius: 10px; font-size: 14px"><input type="radio" name="b" style="accent-color: #1FB6FF">Больше 200 000 €</label>
+</div>
+</fieldset>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto">
+<button type="button" style="height: 44px; padding: 0 16px; background: transparent; border: 0; color: #A3ADBC; font: inherit; font-size: 14px">Назад</button>
+<button type="button" style="height: 44px; padding: 0 20px; background: #3FCB4A; color: #0B1220; border: 0; border-radius: 10px; font: inherit; font-weight: 600; font-size: 14px">Дальше</button>
+</div>
+</div>
+</section>
+
+<section id="steps" style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px)">
+<h2 style="margin: 0 0 16px; font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 20px">Как проходит покупка</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0; border-top: 1px solid rgba(230,235,242,0.14)">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+<li style="padding: 16px 20px 8px 0; display: flex; flex-direction: column; gap: 6px; position: relative">
+<span aria-hidden="true" style="position: absolute; top: -4px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: {{s.dot}}"></span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8C97A8">{{s.n}} · {{s.time}}</span>
+<span style="font-weight: 600; font-size: 15px">{{s.t}}</span>
+<span style="font-size: 13px; color: #A3ADBC">{{s.d}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section id="lead" style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px) 56px">
+<div style="border: 1px solid rgba(230,235,242,0.08); border-radius: 16px; padding: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; align-items: center; background: #0E1626">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 22px">Покажем квартиры онлайн</h2>
+<p style="margin: 0; color: #A3ADBC">Видеозвонок из квартиры, вид из окна, дорога до моря. Ответим в мессенджере в рабочее время [ЧАСЫ РАБОТЫ].</p>
+</div>
+<form aria-label="Заявка на онлайн-показ" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8C97A8">Имя<input type="text" placeholder="Как к вам обращаться" style="height: 44px; background: #0B1220; color: #E6EBF2; border: 1px solid rgba(230,235,242,0.14); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8C97A8">Телефон или Telegram<input type="text" placeholder="+7 900 000-00-00" style="height: 44px; background: #0B1220; color: #E6EBF2; border: 1px solid rgba(230,235,242,0.14); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px"></label>
+<button type="submit" style="height: 44px; background: #3FCB4A; color: #0B1220; border: 0; border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px">Записаться</button>
+</form>
+</div>
+</section>
+
+<footer id="about" style="border-top: 1px solid rgba(230,235,242,0.08)">
+<div style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 24px 48px; justify-content: space-between; font-size: 13px; color: #8C97A8">
+<div style="display: flex; flex-direction: column; gap: 12px"><img src="/_blob/cb05777703ac9d4c0838a71604c99d8c" alt="EXEN Real Estate" style="height: 20px; width: auto; align-self: flex-start"><span>Агентство недвижимости в Мерсине · [АДРЕС ОФИСА]</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: #E6EBF2">Связь</span><a href="tel:+905315985770">+90 531 598 57 70</a><a href="#wa">WhatsApp</a><a href="#tg">Telegram</a></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: #E6EBF2">Каталог</span><a href="#catalog">Новостройки</a><a href="#catalog">Готовое жильё</a><a href="#plan">С рассрочкой</a></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: #E6EBF2">Районы</span><a href="#districts">Тедже</a><a href="#districts">Томюк</a><a href="#districts">Давултепе</a></div>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"signature":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":3150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const signature = this.props.signature ?? true;
+    const ready = { stBg: 'rgba(63,203,74,0.14)', stFg: '#7BE07F' };
+    const building = { stBg: 'rgba(31,182,255,0.14)', stFg: '#7FD3FF' };
+    const rows = [
+      { img: '/_blob/2130c07f17afc7d224fa0b4801b8014c', name: '1+1 в Good Life', district: 'Тедже', code: '1002', plan: '1+1 · 43 м²', sea: '30 м', status: 'Строится', ppm: '1 721', price: '74 000 €', ...building },
+      { img: '/_blob/016f32695cbf2d33efbd9c4da2b204b0', name: '2+1 в Alim Palace', district: 'Аяш', code: '1005', plan: '2+1 · 90 м²', sea: '50 м', status: 'Готовое', ppm: '2 222', price: '200 000 €', ...ready },
+      { img: '/_blob/43e552038025c68d77b46ddc43c4d672', name: '2+1 в Marina Plus', district: 'Томюк', code: '1011', plan: '2+1 · 74 м²', sea: '100 м', status: 'Строится', ppm: '1 622', price: '120 000 €', ...building },
+      { img: '/_blob/1c9ca45f9dc6adc16239c6a775c9ac7c', name: 'Дуплекс 4+1 с видом на море', district: 'Тедже', code: '1001', plan: '4+1 · 320 м²', sea: '150 м', status: 'Готовое', ppm: '1 250', price: '400 000 €', ...ready },
+      { img: '/_blob/8342414d53e6f5cb1703b64d48126ca1', name: '120 м² с террасой в Armani Silenium', district: 'Давултепе', code: '1012', plan: '3+1 · 120 м²', sea: '200 м', status: 'Готовое', ppm: '1 583', price: '190 000 €', ...ready },
+      { img: '/_blob/02a980354f0747e86b36dbfca890907d', name: '1+1 в Royalp Lemas', district: 'Лимонлу', code: '1007', plan: '1+1 · 45 м²', sea: '200 м', status: 'Строится', ppm: '1 000', price: '45 000 €', ...building }
+    ];
+    const districts = [
+      { name: 'Тедже', count: '6 объектов', from: '64 000 €', sea: 'от 30 м' },
+      { name: 'Томюк', count: '3 объекта', from: '38 000 €', sea: 'от 100 м' },
+      { name: 'Давултепе', count: '1 объект', from: '190 000 €', sea: '200 м' },
+      { name: 'Лимонлу', count: '1 объект', from: '45 000 €', sea: '200 м' },
+      { name: 'Аяш', count: '1 объект', from: '200 000 €', sea: '50 м' }
+    ];
+    const dots = ['#1FB6FF', '#1FB6FF', '#1A8FE3', '#2DB84B', '#3FCB4A', '#5BD63E'];
+    const steps = [
+      { n: '01', time: '1–3 дня', t: 'Подбор и онлайн-показ', d: 'Подборка под бюджет, видеозвонок из квартиры.' },
+      { n: '02', time: '1 день', t: 'Бронь', d: 'Фиксируем цену и снимаем объект с продажи.' },
+      { n: '03', time: '[СРОК]', t: 'Проверка и договор', d: 'Документы объекта, договор на русском и турецком.' },
+      { n: '04', time: '[СРОК]', t: 'Оплата', d: 'Банковский перевод или рассрочка застройщика.' },
+      { n: '05', time: '[СРОК]', t: 'ТАПУ', d: 'Регистрация права собственности на ваше имя.' },
+      { n: '06', time: 'после сделки', t: 'Ключи и сервис', d: 'Подключение услуг, сдача в аренду по желанию.' }
+    ].map((s, i) => ({ ...s, dot: signature ? dots[i] : '#1FB6FF' }));
+    return { signature, flat: !signature, rows, districts, steps };
+  }
+}
+</script>
+</body>
+</html>
