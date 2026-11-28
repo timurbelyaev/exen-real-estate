@@ -686,7 +686,7 @@ h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
 .input[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
 .form__done { gap: 10px; }
 .form.is-sent .form__done { display: grid; }
-.form.is-sent > :not(.form__done):not(.form__fine) { display: none; }
+.form.is-sent .form__done { display: block; }
 .nav__wa { display: none; }
 .station__name, .step::before { font-weight: 500; }
 
@@ -927,3 +927,75 @@ html.is-locked { overflow: hidden; }
 .navy .form a:not(.btn), .navy .quiz a:not(.btn) { color: var(--sea); }
 p, dd, li { text-wrap: pretty; }
 .hero::before { background: linear-gradient(180deg, rgba(8, 18, 36, 0.5) 0%, rgba(8, 18, 36, 0.55) 45%, rgba(8, 18, 36, 0.82) 100%); }
+
+/* ---------- Usability round: findings of the client walkthroughs ---------- */
+/* Every control a finger hits is at least 44px */
+.skip { min-height: 44px; display: inline-flex; align-items: center; }
+.seg button, .seg label span { min-height: 44px; }
+.header .seg button { min-width: 44px; }
+@media (max-width: 420px) { .header .seg button { min-width: 44px; padding: 0 10px; } }
+.chip, .active-chip, .textlink, .q-back, .q-o { min-height: 44px; }
+.footer li a { min-height: 44px; }
+.crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+.field small { font-size: var(--t-xs); font-weight: 400; color: var(--muted); margin-left: 6px; }
+.active-reset { margin-left: 4px; }
+
+/* Bottom bar labels are readable, also with enlarged system text */
+@media (max-width: 760px) {
+  .dock a, .dock button { font-size: 12px; min-height: 56px; }
+  body.has-dock { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+}
+
+/* Lead form after the tap: the answers stay, a note says what happened */
+.form__done { display: none; }
+.form.is-sent .form__done { display: block; }
+.form__fine a { white-space: nowrap; }
+
+/* Object page: price right under the title on phones, where the side panel moves down */
+.obj-head__price { display: none; }
+@media (max-width: 1020px) {
+  .obj-head__price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-2); font-size: var(--t-small); }
+  .obj-head__price strong { font-size: var(--t-price-xl); font-weight: 600; color: var(--ink); line-height: 1.1; }
+}
+.panel__h { font-family: var(--f-text); font-size: var(--t-body); font-weight: 600; letter-spacing: 0; }
+.panel__quiz { justify-self: center; }
+
+/* Bottom bar on the object page: two labelled actions and a call button */
+@media (max-width: 760px) {
+  .mbar { gap: 8px; }
+  .mbar .btn { flex: 1 1 0; min-width: 0; padding: 0 10px; min-height: 48px; }
+  .mbar .mbar__call { flex: 0 0 48px; padding: 0; }
+  body.has-mbar { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
+/* Gallery: bigger counter, tap the photo to open it full screen */
+.gallery__main img { cursor: zoom-in; }
+.gallery__count { font-size: var(--t-small); padding: 6px 12px; }
+.gallery__close { display: none; }
+.gallery__main.is-full {
+  position: fixed; inset: 0; z-index: 200; aspect-ratio: auto; border-radius: 0; background: #05090f;
+  display: flex; align-items: center; justify-content: center;
+}
+.gallery__main.is-full img { object-fit: contain; cursor: zoom-out; }
+.gallery__main.is-full .gallery__close {
+  display: inline-flex; position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px;
+  align-items: center; justify-content: center; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--ink); cursor: pointer;
+}
+.gallery__main.is-full .gallery__count { bottom: calc(16px + env(safe-area-inset-bottom)); right: 50%; transform: translateX(50%); }
+.is-locked, .is-locked body { overflow: hidden; }
+
+/* Nothing on a narrow phone may push the page sideways */
+.obj-head, .obj-head__meta, .obj > *, .gallery { min-width: 0; max-width: 100%; }
+.subnav ul { overflow-x: auto; scrollbar-width: none; }
+.subnav ul::-webkit-scrollbar { display: none; }
+/* Enlarged system text: long words and prices wrap instead of widening the page */
+.visit figcaption { min-width: 0; max-width: 100%; }
+.visit .btn, .calc__actions .btn { white-space: normal; text-align: center; max-width: 100%; }
+.calc__monthly, .calc__monthly > span { min-width: 0; overflow-wrap: anywhere; }
+.calc__out { min-width: 0; }
+/* Keep focused fields clear of the fixed bottom bars */
+html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; }
+.panel .optset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel .opt > span { white-space: nowrap; }
+.panel__quiz { background: none; border: 0; padding: 0 4px; color: var(--sea); font: inherit; font-size: var(--t-small); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.panel__quiz:hover { text-decoration: underline; }

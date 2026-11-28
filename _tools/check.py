@@ -1,4 +1,4 @@
-"""Screenshot the v2 site at desktop and phone widths, walk the quiz, report console errors and overflow.
+"""Screenshot the v2 site at desktop and phone widths, walk the quiz and a lead form, report console errors and overflow.
 
 Run: python _tools/check.py [out_dir]   (default: _shots next to the site)
 """
@@ -79,12 +79,6 @@ def main(out: Path) -> None:
                     page.wait_for_timeout(300)
                     page.locator("#quiz").screenshot(path=str(out / "quiz_step1_desk.png"))
                     walk_quiz(page, "#quiz .quiz")
-                    page.locator("#quiz").screenshot(path=str(out / "quiz_form_desk.png"))
-                    form = page.locator("#quiz .q-form")
-                    form.locator("[name=name]").fill("Анна")
-                    form.locator("[name=phone]").fill("+7 900 123-45-67")
-                    form.locator("button[type=submit]").click()
-                    page.wait_for_timeout(400)
                     page.locator("#quiz").screenshot(path=str(out / "quiz_done_desk.png"))
                 else:
                     page.locator(".dock [data-quiz]").click()
@@ -93,14 +87,13 @@ def main(out: Path) -> None:
                     walk_quiz(page, "#quiz-dialog .quiz")
                     page.screenshot(path=str(out / "quiz_dialog_form_mob.png"))
                     page.keyboard.press("Escape")
-                    # Lead form
+                    # Lead form: one tap builds the message and opens WhatsApp (stubbed here)
+                    ctx.route("**/wa.me/**", lambda route: route.fulfill(body="stub", content_type="text/plain"))
                     page.goto(base + "obekt-2-1-v-alim-palace-50-m-do-morya-ayash.html", wait_until="networkidle")
                     f = page.locator("#view-form")
-                    f.locator("button[type=submit]").click()
-                    f.screenshot(path=str(out / "form_error_mob.png"))
                     f.locator("[name=name]").fill("Анна")
-                    f.locator("[name=phone]").fill("+7 900 123-45-67")
-                    f.locator("button[type=submit]").click()
+                    with ctx.expect_page():
+                        f.locator("button[type=submit]").click()
                     f.screenshot(path=str(out / "form_done_mob.png"))
                     href = f.locator("[data-wa-send]").get_attribute("href") or ""
                     if "wa.me/905315985770?text=" not in href:

@@ -1,9 +1,10 @@
-/* Minimal behaviour for the static concept: currency, menu, catalog filters, calculator, gallery, demo forms. */
+/* Site behaviour: currency, menu, catalog filters, calculator, gallery, lead forms that open WhatsApp. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
   const waHref = (text) => `https://wa.me/${window.EXEN?.cfg?.wa || "905315985770"}?text=${encodeURIComponent(text)}`;
+  const objectsWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? "объект" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "объекта" : "объектов");
 
   // Currency: EUR is the listing currency; USD comes from the catalog data (rate on 29.09.2026).
   let cur = "eur";
@@ -29,10 +30,11 @@
   const menuBtn = $("[data-menu]");
   const nav = $("#site-nav");
   if (menuBtn && nav) {
-    menuBtn.addEventListener("click", () => {
-      const open = nav.classList.toggle("is-open");
-      menuBtn.setAttribute("aria-expanded", String(open));
-    });
+    const setMenu = (open) => { nav.classList.toggle("is-open", open); menuBtn.setAttribute("aria-expanded", String(open)); };
+    menuBtn.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("click", (e) => { if (nav.classList.contains("is-open") && !nav.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("is-open")) { setMenu(false); menuBtn.focus(); } });
   }
 
   // Shared listing filter
@@ -52,11 +54,13 @@
   if (search) {
     const pool = $$("[data-lot-src] .lot");
     const btnN = $("[data-count]", search);
+    const btnW = $("[data-count-word]", search);
     const update = () => {
       const fd = new FormData(search);
       const f = { d: fd.get("d") ? [fd.get("d")] : [], max: fd.get("max"), st: fd.get("st") || "any" };
       const n = pool.filter((el) => matches(el, f)).length;
       btnN.textContent = n;
+      if (btnW) btnW.textContent = objectsWord(n);
     };
     search.addEventListener("change", update);
     update();
@@ -96,7 +100,14 @@
       const v = params.get(k);
       if (!v) return;
       const el = form.elements[k];
-      if (el) el.value = v;
+      if (!el) return;
+      // Links from ads or the home search may carry a budget or distance that is not in the list yet.
+      if (el.tagName === "SELECT" && /^\d+$/.test(v) && ![...el.options].some((o) => o.value === v)) {
+        const o = new Option(k === "max" ? "до " + fmt(v) + " €" : "до " + v + " м", v);
+        const after = [...el.options].find((x) => x.value && +x.value > +v);
+        el.add(o, after || null);
+      }
+      el.value = v;
     });
     $$("[data-district]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -143,7 +154,14 @@
         else { insert.hidden = true; }
       }
       $$("[data-found]").forEach((el) => (el.textContent = n));
-      $$("[data-found-word]").forEach((el) => (el.textContent = n % 10 === 1 && n % 100 !== 11 ? "объект" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "объекта" : "объектов"));
+      $$("[data-found-word]").forEach((el) => (el.textContent = objectsWord(n)));
+      const q = new URLSearchParams();
+      f.d.forEach((v) => q.append("d", v));
+      if (f.st && f.st !== "any") q.set("st", f.st);
+      if (f.beds && f.beds !== "any") q.set("beds", f.beds);
+      ["max", "sea", "usdmin"].forEach((k) => { if (f[k]) q.set(k, f[k]); });
+      if (f.sort && f.sort !== "pop") q.set("sort", f.sort);
+      try { history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "")); } catch (e) { /* file:// */ }
       empty.classList.toggle("is-on", n === 0);
       $$("[data-district]").forEach((b) => {
         const v = b.dataset.district;
@@ -154,20 +172,29 @@
       let count = 0;
       f.d.forEach((v) => { count++; active.appendChild(chip(labels[v], () => { form.querySelector(`[name="d"][value="${v}"]`).checked = false; })); });
       const add = (name, text) => { count++; active.appendChild(chip(text, () => { form.elements[name].value = ["max", "sea", "usdmin"].includes(name) ? "" : "any"; })); };
-      if (f.st && f.st !== "any") add("st", f.st === "ready" ? "Готовое" : "Строится");
+      if (f.st && f.st !== "any") add("st", f.st === "ready" ? "Дом сдан" : "Строится");
       if (f.beds && f.beds !== "any") add("beds", f.beds === "3" ? "3+ спальни" : f.beds + (f.beds === "1" ? " спальня" : " спальни"));
       if (f.max) add("max", "до " + fmt(f.max) + " €");
       if (f.sea) add("sea", "до " + f.sea + " м до моря");
-      if (f.usdmin) add("usdmin", "от " + fmt(f.usdmin) + " $, для ВНЖ");
+      if (f.usdmin) add("usdmin", "для ВНЖ, от " + fmt(f.usdmin) + " $");
+      if (count > 1) {
+        const all = document.createElement("button");
+        all.type = "button";
+        all.className = "textlink active-reset";
+        all.textContent = "Сбросить все";
+        all.addEventListener("click", resetAll);
+        active.appendChild(all);
+      }
       $$("[data-active-n]").forEach((el) => (el.textContent = count ? `(${count})` : ""));
     }
     form.addEventListener("change", run);
-    $$("[data-reset]").forEach((b) => b.addEventListener("click", () => {
+    function resetAll() {
       form.reset();
       form.elements.usdmin.value = "";
       $$('[name="d"]', form).forEach((i) => (i.checked = false));
       run();
-    }));
+    }
+    $$("[data-reset]").forEach((b) => b.addEventListener("click", resetAll));
     run();
 
     // Mobile sheet
@@ -192,7 +219,7 @@
     lot.addEventListener("change", () => { if (lot.value) price.value = lot.value; });
     price.addEventListener("input", () => { lot.value = [...lot.options].some((o) => o.value === price.value) ? price.value : ""; });
     const run = () => {
-      const p = Math.max(0, +price.value || 0);
+      const p = Math.max(10000, +price.value || 0);
       const share = +calc.elements.down.value / 100;
       const months = +calc.elements.term.value;
       const down = p * share;
@@ -207,7 +234,7 @@
       const send = $("[data-calc-send]");
       if (send) {
         const lotName = lot.value ? lot.options[lot.selectedIndex].text : "своя сумма";
-        send.href = waHref(`Здравствуйте! Посчитал рассрочку на сайте EXEN.\nОбъект: ${lotName}\nСтоимость: ${fmt(p)} €\nПервый взнос: ${share * 100}% (${fmt(down)} €)\nСрок: ${months} мес., платёж около ${fmt((p - down) / months)} € в месяц\nПришлите, пожалуйста, точный график.`);
+        send.href = waHref(`Здравствуйте! Посчитал(а) рассрочку на сайте EXEN.\nОбъект: ${lotName}\nСтоимость: ${fmt(p)} €\nПервый взнос: ${share * 100}% (${fmt(down)} €)\nСрок: ${months} мес., платёж около ${fmt((p - down) / months)} € в месяц\nПришлите, пожалуйста, точный график.`);
       }
     };
     calc.addEventListener("input", run);
@@ -231,9 +258,18 @@
     thumbs.forEach((t, i) => t.addEventListener("click", () => show(i)));
     $$("[data-gal]").forEach((b) => b.addEventListener("click", () => show(at + +b.dataset.gal)));
     const fig = main.closest("figure");
+    const full = (on) => {
+      fig.classList.toggle("is-full", on);
+      document.documentElement.classList.toggle("is-locked", on);
+      if (on) fig.focus();
+    };
+    main.addEventListener("click", () => full(!fig.classList.contains("is-full")));
+    $$("[data-gal-close]").forEach((b) => b.addEventListener("click", () => full(false)));
     fig.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") show(at + 1);
       if (e.key === "ArrowLeft") show(at - 1);
+      if (e.key === "Escape") full(false);
+      if (e.key === "Enter" && e.target === fig) full(true);
     });
     let x0 = null;
     fig.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
@@ -245,37 +281,28 @@
     });
   }
 
-  // Lead forms: validate locally, then hand the request to WhatsApp with a filled-in message.
+  // Lead forms: build the message and open WhatsApp in one tap; WhatsApp carries the visitor's number.
   $$("form[data-lead]").forEach((f) => f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const err = $(".form__err", f);
-    const name = f.elements.name;
-    const phone = f.elements.phone;
-    [name, phone].forEach((i) => i.removeAttribute("aria-invalid"));
-    err.textContent = "";
-    if (!name.value.trim()) { name.setAttribute("aria-invalid", "true"); err.textContent = "Укажите, как к вам обращаться"; name.focus(); return; }
-    if (phone.value.replace(/\D/g, "").length < 7) { phone.setAttribute("aria-invalid", "true"); err.textContent = "Проверьте номер: не хватает цифр"; phone.focus(); return; }
+    const val = (k) => (f.elements[k] ? (f.elements[k].value || "").trim() : "");
     const lot = f.dataset.lot ? (window.EXEN?.lots || []).find((x) => x.code === f.dataset.lot) : null;
     const lines = [
-      lot ? `Здравствуйте! Хочу записаться на просмотр: код ${lot.code}, ${lot.t}.` : "Здравствуйте! Хочу получить подборку квартир в Мерсине.",
-      f.elements.goal ? `Цель: ${f.elements.goal.value}` : "",
-      `Имя: ${name.value.trim()}`,
-      `Телефон: ${phone.value.trim()}`,
-      `Как ответить: ${f.elements.ch.value}`,
+      lot ? `Здравствуйте! Хочу посмотреть квартиру: код ${lot.code}, ${lot.t}.` : "Здравствуйте! Подберите, пожалуйста, квартиру в Мерсине.",
+      val("how") ? `Как смотреть: ${val("how")}` : "",
+      val("goal") ? `Для чего: ${val("goal")}` : "",
+      val("name") ? `Меня зовут ${val("name")}.` : "",
+      val("ch") === "Звонок" ? "Удобнее, если перезвоните на этот номер." : "",
     ].filter(Boolean);
-    $("[data-wa-send]", f).href = waHref(lines.join("\n"));
-    try {
-      const q = JSON.parse(localStorage.getItem("exen-leads") || "[]");
-      q.push({ at: new Date().toISOString(), source: f.dataset.lead, lot: f.dataset.lot || null, name: name.value.trim(), phone: phone.value.trim(), channel: f.elements.ch.value });
-      localStorage.setItem("exen-leads", JSON.stringify(q));
-    } catch (e2) { /* storage blocked */ }
+    const href = waHref(lines.join("\n"));
+    $("[data-wa-send]", f).href = href;
+    window.open(href, "_blank", "noopener");
     f.classList.add("is-sent");
     $(".form__done", f).focus();
   }));
 
-  // Object page: the bottom bar's "Просмотр" jumps to the viewing form.
+  // Object page: the bottom bar's "Записаться" jumps to the viewing form.
   $$("[data-focus-view]").forEach((a) => a.addEventListener("click", (e) => {
-    const input = $("#view-form input");
+    const input = $("#view-form input:checked") || $("#view-form input");
     if (!input) return;
     e.preventDefault();
     input.closest("form").scrollIntoView({ block: "center" });

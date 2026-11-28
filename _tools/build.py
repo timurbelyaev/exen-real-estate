@@ -25,6 +25,16 @@ WA: str = f"https://wa.me/{WA_NUM}"
 TG: str = ""
 NB: str = " "
 USD_RATE_DATE: str = "29.09.2026"
+# Agency facts. Empty values are left out of the pages instead of showing a placeholder (see CHECKLIST.md).
+AGENCY: dict[str, str] = {
+    "address": "",   # office address
+    "hours": "",     # e.g. "Пн–Сб, 10:00–19:00"
+    "license": "",   # Taşınmaz Ticareti Yetki Belgesi number
+    "since": "",     # year the agency started in Mersin
+    "deals": "",     # closed deals
+    "reviews": "",   # e.g. "4,9 из 5, 37 отзывов"
+    "fee": "",       # how the agency's services are paid
+}
 
 # Coast order from Mersin centre westwards (schematic). Confirm with the agency.
 DISTRICTS: list[tuple[str, str, str]] = [
@@ -149,11 +159,11 @@ def district_stats(k: str) -> tuple[int, int, int]:
 
 def card(x: dict, hidden: bool = False, lazy: bool = True) -> str:
     status: str = (
-        '<span class="badge badge--ready">Готовое</span>' if x["st"] == "ready" else '<span class="badge badge--build">Строится</span>'
+        '<span class="badge badge--ready">Дом сдан</span>' if x["st"] == "ready" else '<span class="badge badge--build">Строится</span>'
     )
     ppm: str = money_span(x["eur"] / x["area"], x["usd"] / x["area"], "lot__ppm num", "/м²") if x["area"] else ""
     area: str = f'<li class="num">{x["area"]} м²</li>' if x["area"] else ""
-    plan: str = '<p class="lot__plan">Рассрочка от застройщика, условия пришлём</p>' if x["st"] == "build" else ""
+    plan: str = '<p class="lot__plan">Есть рассрочка</p>' if x["st"] == "build" else ""
     beds_word: str = plural(x["beds"], "спальня", "спальни", "спален")
     data = (
         f'data-district="{x["d"]}" data-status="{x["st"]}" data-beds="{x["beds"]}" data-price="{x["eur"]}" '
@@ -215,24 +225,25 @@ def header(active: str) -> str:
     items = [
         ("catalog", "catalog.html", "Каталог"),
         ("coast", "index.html#coast", "Районы"),
-        ("quiz", "index.html#quiz", "Подбор"),
         ("calc", "index.html#calc", "Рассрочка"),
         ("steps", "index.html#steps", "Как купить"),
         ("faq", "index.html#faq", "Вопросы"),
+        ("contacts", "#contacts", "Контакты"),
     ]
     links = "".join(
-        f'<a href="{h}"{" aria-current=\"page\"" if k == active else ""}>{t}</a>' for k, h, t in items
+        f'<a href="{h}"{" aria-current=\"page\"" if k == active else ""}{" data-quiz" if k == "quiz" else ""}>{t}</a>'
+        for k, h, t in items
     )
     return f"""
 <a class="skip" href="#main">К содержанию</a>
 <header class="header">
   <div class="wrap header__row">
     <a class="logo" href="index.html" aria-label="EXEN Real Estate, на главную"><img src="img/exen-d.png" width="1021" height="219" alt="EXEN"></a>
-    <nav class="nav" id="site-nav" aria-label="Основное меню">{links}<a class="nav__wa" href="{WA}">{icon('wa')}Написать в WhatsApp</a></nav>
+    <nav class="nav" id="site-nav" aria-label="Основное меню">{links}<a class="nav__wa" href="{WA}">{icon('wa')}WhatsApp</a></nav>
     <div class="header__tools">
       <div class="seg" role="group" aria-label="Валюта цен">
-        <button type="button" data-cur="eur" aria-pressed="true">€</button>
-        <button type="button" data-cur="usd" aria-pressed="false">$</button>
+        <button type="button" data-cur="eur" aria-pressed="true" aria-label="Цены в евро" title="Цены в евро">€</button>
+        <button type="button" data-cur="usd" aria-pressed="false" aria-label="Цены в долларах" title="Цены в долларах">$</button>
       </div>
       <a class="header__phone" href="{PHONE_HREF}">{icon('phone')}<span class="num">{PHONE}</span></a>
       <a class="iconbtn" href="{PHONE_HREF}" aria-label="Позвонить {PHONE}">{icon('phone')}</a>
@@ -259,9 +270,9 @@ def dock(active: str) -> str:
     return f"""
 <nav class="dock" aria-label="Быстрые действия">
   <a href="catalog.html"{cls('catalog')}>{icon('grid')}<span>Каталог</span></a>
-  <button type="button" data-quiz>{icon('spark')}<span>Подбор</span></button>
+  <button type="button" data-quiz>{icon('spark')}<span>Подобрать</span></button>
   <a href="{WA}" class="dock__wa">{icon('wa')}<span>WhatsApp</span></a>
-  <a href="{PHONE_HREF}">{icon('phone')}<span>Звонок</span></a>
+  <a href="{PHONE_HREF}">{icon('phone')}<span>Позвонить</span></a>
 </nav>"""
 
 
@@ -270,12 +281,13 @@ def footer(with_dock: str | None = "home") -> str:
         f'<li><a href="catalog.html?d={k}">{n}, {sum(1 for x in LOTS if x["d"] == k)}</a></li>' for k, n, _ in DISTRICTS
     )
     tg_li = f'<li><a href="{TG}">Telegram</a></li>' if TG else ""
+    office_li = "".join(f"<li>{v}</li>" for v in (AGENCY["address"] and f'{AGENCY["address"]}, Мерсин', AGENCY["hours"]) if v) or "<li>Мерсин, Турция</li>"
     return f"""
 <footer class="footer">
   <div class="wrap footer__grid">
     <div>
       <img src="img/exen-w.png" width="1021" height="219" alt="EXEN Real Estate">
-      <p class="footer__about">Агентство недвижимости в Мерсине: новостройки и готовые квартиры у моря, рассрочка от застройщика.</p>
+      <p class="footer__about">Агентство недвижимости в Мерсине: новостройки и готовые квартиры у моря.</p>
     </div>
     <div>
       <p class="footer__h">Районы</p>
@@ -285,20 +297,19 @@ def footer(with_dock: str | None = "home") -> str:
       <p class="footer__h">Покупателю</p>
       <ul>
         <li><a href="catalog.html">Каталог, {N_ALL} {objects_word(N_ALL)}</a></li>
-        <li><a href="index.html#quiz">Подбор за минуту</a></li>
+        <li><a href="index.html#quiz" data-quiz>Подобрать квартиру</a></li>
         <li><a href="index.html#calc">Рассрочка и расходы</a></li>
-        <li><a href="index.html#steps">Как проходит покупка</a></li>
+        <li><a href="index.html#steps">Как купить</a></li>
         <li><a href="index.html#faq">Вопросы и ответы</a></li>
       </ul>
     </div>
-    <div>
-      <p class="footer__h">Офис в Мерсине</p>
+    <div id="contacts">
+      <p class="footer__h">Контакты</p>
       <ul>
         <li><a href="{PHONE_HREF}" class="num">{PHONE}</a></li>
         <li><a href="{WA}">WhatsApp</a></li>
         {tg_li}
-        <li><span class="ph">[АДРЕС ОФИСА]</span></li>
-        <li><span class="ph">[ЧАСЫ РАБОТЫ]</span></li>
+        {office_li}
       </ul>
     </div>
   </div>
@@ -316,47 +327,39 @@ def footer(with_dock: str | None = "home") -> str:
 </html>"""
 
 
-def lead_form(kind: str, title: str, button: str, lot: dict | None = None) -> str:
-    """A form that validates locally and then hands the request to WhatsApp (no backend yet)."""
+def opts(name: str, legend: str, values: list[str]) -> str:
+    items = "".join(
+        f'<label class="opt"><input type="radio" name="{name}" value="{v}"{" checked" if i == 0 else ""}><span>{v}</span></label>'
+        for i, v in enumerate(values)
+    )
+    return f'<fieldset class="field"><legend>{legend}</legend><div class="optset">{items}</div></fieldset>'
+
+
+def lead_form(kind: str, title: str, lot: dict | None = None) -> str:
+    """Collects a few choices and opens WhatsApp with the message filled in.
+
+    There is no backend: WhatsApp already carries the visitor's number, so the form does not ask for it.
+    """
     lot_attr = f' data-lot="{lot["code"]}"' if lot else ""
-    goal = ""
-    if kind == "lead":
-        goal = """
-        <fieldset class="field"><legend>Для чего покупаете</legend>
-          <div class="optset">
-            <label class="opt"><input type="radio" name="goal" value="Для жизни" checked><span>Для жизни</span></label>
-            <label class="opt"><input type="radio" name="goal" value="Сдавать в аренду"><span>Сдавать в аренду</span></label>
-            <label class="opt"><input type="radio" name="goal" value="Для ВНЖ"><span>Для ВНЖ</span></label>
-            <label class="opt"><input type="radio" name="goal" value="Пока не знаю"><span>Пока не знаю</span></label>
-          </div>
-        </fieldset>"""
+    if kind == "view":
+        first = opts("how", "Как смотреть", ["По видеосвязи", "Приеду в Мерсин"])
+    else:
+        first = opts("goal", "Для чего квартира", ["Жить", "Сдавать", "Для ВНЖ", "Пока не знаю"])
+    channels = ["WhatsApp", "Звонок"] + (["Telegram"] if TG else [])
     return f"""
       <form class="form" id="{kind}-form" data-lead="{kind}"{lot_attr} novalidate aria-label="{title}">
-        {goal}
-        <div class="form__row">
-          <label class="field"><span>Имя</span><input class="input" name="name" autocomplete="given-name" required></label>
-          <label class="field"><span>Телефон</span><input class="input num" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00" required></label>
-        </div>
-        <fieldset class="field"><legend>Куда ответить</legend>
-          <div class="optset">
-            <label class="opt"><input type="radio" name="ch" value="WhatsApp" checked><span>{icon('wa', 'icon icon--sm')}WhatsApp</span></label>
-            <label class="opt"><input type="radio" name="ch" value="Telegram"><span>{icon('tg', 'icon icon--sm')}Telegram</span></label>
-            <label class="opt"><input type="radio" name="ch" value="Звонок"><span>{icon('phone', 'icon icon--sm')}Звонок</span></label>
-          </div>
-        </fieldset>
-        <p class="form__err" role="alert"></p>
-        <button class="btn btn--ink btn--block" type="submit">{button}</button>
-        <div class="form__done" tabindex="-1" role="status">
-          <p><b>Заявка готова.</b> Отправьте её менеджеру одним нажатием, текст уже заполнен.</p>
-          <a class="btn btn--wa btn--block" data-wa-send href="{WA}">{icon('wa')}Отправить в WhatsApp</a>
-        </div>
-        <p class="form__fine">Номер нужен только для ответа, рассылок не будет. <a href="politika.html">Политика конфиденциальности</a></p>
+        {first}
+        <label class="field"><span>Ваше имя <small>можно не указывать</small></span><input class="input" name="name" autocomplete="given-name"></label>
+        {opts("ch", "Как вам ответить", channels)}
+        <button class="btn btn--wa btn--block" type="submit">{icon('wa')}Отправить в WhatsApp</button>
+        <p class="form__done" role="status" tabindex="-1">Открыли WhatsApp с готовым сообщением, осталось нажать «Отправить». Не открылся? <a data-wa-send href="{WA}" target="_blank" rel="noopener">Открыть ещё раз</a></p>
+        <p class="form__fine">Нет WhatsApp? Позвоните: <a href="{PHONE_HREF}" class="num">{PHONE}</a>. <a href="politika.html">Конфиденциальность</a></p>
       </form>"""
 
 
 # ---------------------------------------------------------------- index.html
 def build_index() -> str:
-    opts_d = "".join(f'<option value="{k}">{n}, {district_stats(k)[0]}</option>' for k, n, _ in DISTRICTS)
+    opts_d = "".join(f'<option value="{k}">{n}</option>' for k, n, _ in DISTRICTS)
 
     def cnt(pred) -> int:
         return sum(1 for x in LOTS if pred(x))
@@ -364,9 +367,9 @@ def build_index() -> str:
     presets = [
         ("catalog.html?max=50000", "До 50 000 €", cnt(lambda x: x["eur"] <= 50000)),
         ("catalog.html?sea=100", "До 100 м до моря", cnt(lambda x: x["sea"] <= 100)),
-        ("catalog.html?st=ready", "Готовые", cnt(lambda x: x["st"] == "ready")),
+        ("catalog.html?st=ready", "Дом сдан", cnt(lambda x: x["st"] == "ready")),
         ("catalog.html?st=build", "Строятся, рассрочка", cnt(lambda x: x["st"] == "build")),
-        ("catalog.html?usdmin=200000", "От 200 000 $ для ВНЖ", cnt(lambda x: x["usd"] >= 200000)),
+        ("catalog.html?usdmin=200000", "Для ВНЖ, от 200 000 $", cnt(lambda x: x["usd"] >= 200000)),
     ]
     preset_html = "".join(
         f'<a class="chip chip--glass" href="{h}">{t} <span class="chip__n num">{n}</span></a>' for h, t, n in presets
@@ -402,21 +405,20 @@ def build_index() -> str:
     )
 
     services = [
-        ("Подбор под задачу", "Жить, сдавать или оформить ВНЖ: под каждую цель свои районы и дома. Присылаем 3–5 вариантов с видео и расчётом расходов."),
-        ("Онлайн-показ", "Показываем квартиру по видеосвязи: вид из окна, подъезд, двор, дорога до моря. Можно задать любой вопрос по ходу."),
-        ("Рассрочка от застройщика", "Подбираем проекты с первым взносом от 15 000 € и сроком до 36 месяцев. Считаем график до брони."),
-        ("Сопровождение сделки", "Проверка документов с адвокатом, договор на русском и турецком, оформление tapu лично или по доверенности."),
-        ("После покупки", "Подключение воды и света, мебель, сдача в аренду, документы на ВНЖ."),
+        ("Подбор под цель", "Жить, сдавать или ВНЖ (вид на жительство). Присылаем 3–5 вариантов с видео и расчётом расходов."),
+        ("Показ по видео", "Вид из окна, подъезд, двор, дорога до моря. Вопросы задаёте по ходу."),
+        ("Рассрочка", "Первый взнос от 15 000 €, срок до 36 месяцев. График считаем до брони."),
+        ("Сделка под ключ", "Адвокат, договор на русском и турецком, tapu лично или по доверенности."),
     ]
     services_html = "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in services)
 
     steps = [
-        ("Подбор", ["Удалённо", "1–2 дня"], "Присылаем 3–5 объектов с видео и расчётом расходов. Обсуждаем в WhatsApp, Telegram или по видеосвязи, когда вам удобно."),
-        ("Показ", ["Удалённо или в Мерсине"], "Онлайн-показ по видеосвязи прямо с объекта. Если прилетаете, показываем несколько объектов за день."),
-        ("Бронь и проверка", ["Удалённо"], "Задаток снимает объект с продажи. Адвокат проверяет по tapu собственника, долги и аресты, у новостройки ещё разрешение на строительство."),
-        ("Договор и оплата", ["Удалённо"], "Договор на русском и турецком. Деньги идут банковским переводом на счёт продавца или застройщика."),
-        ("Оформление tapu", ["В Мерсине или по доверенности"], "Свидетельство о собственности выдаёт кадастровое управление. Можно оформить по нотариальной доверенности с апостилем."),
-        ("После покупки", ["Удалённо"], "Переоформляем свет и воду, подключаем интернет, помогаем с мебелью и арендаторами. Готовим документы на ВНЖ."),
+        ("Подбор", ["Удалённо", "1–2 дня"], "3–5 объектов с видео и расчётом расходов."),
+        ("Показ", ["Удалённо или в Мерсине"], "По видеосвязи с объекта или вживую, несколько объектов за день."),
+        ("Бронь и проверка", ["Удалённо"], "Задаток снимает объект с продажи. Адвокат проверяет собственника, долги и разрешение на стройку."),
+        ("Договор и оплата", ["Удалённо"], "Договор на русском и турецком. Оплата переводом на счёт продавца или застройщика."),
+        ("Оформление tapu", ["В Мерсине или по доверенности"], "Tapu, свидетельство о собственности, выдаёт кадастр. Можно по доверенности."),
+        ("После покупки", ["Удалённо"], "Свет, вода, интернет, мебель, арендаторы и документы на ВНЖ."),
     ]
     steps_html = "".join(
         f"""<li class="step"><h3>{t}</h3><div class="step__where">{''.join(f'<span class="badge {"badge--sea" if "Удал" in w else "badge--build"}">{w}</span>' for w in ws)}</div><p>{p}</p></li>"""
@@ -424,13 +426,13 @@ def build_index() -> str:
     )
 
     faq = [
-        ("Можно купить квартиру, не прилетая в Турцию?", ["Да. Квартиру выбираете по онлайн-показу, бронь и договор подписываем удалённо, а tapu оформляем по доверенности. Доверенность делают у нотариуса в вашей стране с апостилем или в консульстве Турции.", "Прилететь придётся, если нужен ВНЖ: заявление подают лично."]),
-        ("Дадут ли ВНЖ, если купить квартиру?", ["Покупка жилья даёт право подать на ВНЖ, если стоимость по официальной оценке от 200 000 $. Решение принимает миграционная служба, гарантировать его не может никто.", "В части кварталов квота на иностранцев исчерпана. Адрес проверяем до брони."]),
-        ("Как перевести деньги из России?", ["Рабочие способы зависят от банка и суммы и меняются несколько раз в год. До брони расскажем, как платят наши клиенты сейчас.", "Платёж всегда идёт на счёт продавца или застройщика."]),
-        ("Что если застройщик не достроит дом?", ["Перед бронью проверяем разрешение на строительство и права на землю, в договор вносим срок сдачи и штраф за задержку. Расскажем о сданных домах застройщика и покажем их."]),
-        ("Квартира будет как на фото?", ["Перед бронью выйдем на видеосвязь с объекта и покажем то, что попросите: вид из окна, подъезд, соседний участок, дорогу до моря."]),
-        ("Сколько стоят ваши услуги?", ["Стоимость называем до первого показа и фиксируем письменно. <span class=\"ph\">[условия оплаты услуг агентства]</span>"]),
+        ("Можно купить, не прилетая в Турцию?", ["Да. Показ по видео, бронь и договор удалённо, tapu по доверенности: её делают у нотариуса с апостилем или в консульстве Турции. Лично нужно только подать на ВНЖ."]),
+        ("Дают ли ВНЖ за покупку квартиры?", ["Право подать на ВНЖ даёт квартира от 200 000 $ по официальной оценке. Решает миграционная служба. Часть кварталов закрыта для иностранцев, адрес проверяем до брони."]),
+        ("Как перевести деньги из России?", ["Способы зависят от банка и суммы и часто меняются. До брони расскажем, как платят наши клиенты сейчас. Деньги всегда идут на счёт продавца или застройщика."]),
+        ("Что если застройщик не достроит дом?", ["До брони проверяем разрешение на стройку и права на землю. В договор вносим срок сдачи и штраф за задержку. Покажем сданные дома застройщика."]),
     ]
+    if AGENCY["fee"]:
+        faq.append(("Сколько стоят ваши услуги?", [AGENCY["fee"]]))
     faq_cols = ["", ""]
     for i, (q, ps) in enumerate(faq):
         body = "".join(f"<p>{p}</p>" for p in ps)
@@ -438,8 +440,17 @@ def build_index() -> str:
 
     lead_direct = f"""
           {tg_btn()}
-          <a class="btn btn--wa" href="{WA}">{icon('wa')}WhatsApp</a>
-          <a class="btn btn--line" href="{PHONE_HREF}">{icon('phone')}Позвонить</a>"""
+          <a class="btn btn--ghost-night" href="{PHONE_HREF}">{icon('phone')}Позвонить</a>"""
+
+    passport_rows = [
+        ("Лицензия", AGENCY["license"] and f'Taşınmaz Ticareti Yetki Belgesi № {AGENCY["license"]}'),
+        ("Офис", AGENCY["address"] and f'{AGENCY["address"]}, Мерсин'),
+        ("Часы работы", AGENCY["hours"]),
+        ("В Мерсине с", AGENCY["since"]),
+        ("Закрытых сделок", AGENCY["deals"]),
+        ("Отзывы Google", AGENCY["reviews"]),
+    ]
+    passport = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in passport_rows if v)
 
     return f"""{head('EXEN Real Estate: квартиры у моря в Мерсине', f'Новостройки с рассрочкой и готовые квартиры в Тедже, Томюке, Аяше, Лимонлу и Давултепе. {N_ALL} объектов от {eur(MIN_EUR)}.')}
 <body class="has-dock">
@@ -452,30 +463,30 @@ def build_index() -> str:
     </picture>
     <div class="wrap hero__in">
       <h1>Квартиры у моря в Мерсине<span class="sr-only">: </span> <span>{N_ALL} объектов от {num(MIN_EUR)}{NB}€</span></h1>
-      <p class="hero__lead">Новостройки с рассрочкой от застройщика и готовые квартиры в пяти районах побережья. Показываем по видео и считаем все расходы до задатка.</p>
+      <p class="hero__lead">Новостройки с рассрочкой и готовые квартиры. Покажем по видео и посчитаем все расходы.</p>
       <form class="search" id="home-search" action="catalog.html" method="get" aria-label="Поиск по каталогу">
         <label class="field"><span>Район</span>
-          <select class="select" name="d"><option value="">Все районы, {N_ALL}</option>{opts_d}</select>
+          <select class="select" name="d"><option value="">Все районы</option>{opts_d}</select>
         </label>
         <label class="field"><span>Бюджет до</span>
-          <select class="select" name="max"><option value="">Любой</option><option value="50000">50 000 €</option><option value="75000">75 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
+          <select class="select" name="max"><option value="">Любой</option><option value="40000">40 000 €</option><option value="60000">60 000 €</option><option value="80000">80 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
         </label>
         <label class="field field--st"><span>Статус дома</span>
-          <select class="select" name="st"><option value="">Любой</option><option value="ready">Готовое</option><option value="build">Строится</option></select>
+          <select class="select" name="st"><option value="">Любой</option><option value="ready">Дом сдан</option><option value="build">Строится</option></select>
         </label>
-        <button class="btn btn--ink" type="submit">Показать <span class="num" data-count>{N_ALL}</span></button>
+        <button class="btn btn--ink" type="submit"><span>Показать <span class="num" data-count>{N_ALL}</span> <span data-count-word>{objects_word(N_ALL)}</span></span></button>
       </form>
       <div class="hero__row">
         <div class="presets" aria-label="Быстрые подборки">{preset_html}</div>
-        <button class="hero__quiz" type="button" data-quiz>{icon('spark')}<span>Не знаете, что выбрать? <b>Подбор за минуту</b></span></button>
+        <button class="hero__quiz" type="button" data-quiz>{icon('spark')}<span>Не знаете, что выбрать? <b>Подобрать квартиру</b></span></button>
       </div>
     </div>
   </section>
 
   <ul class="wrap assure" aria-label="Как мы работаем">
-    <li>{icon('video')}<span>Показываем квартиру по видеосвязи до брони</span></li>
-    <li>{icon('shield')}<span>Адвокат проверяет tapu, долги и разрешения</span></li>
-    <li>{icon('bank')}<span>Платёж идёт на счёт продавца или застройщика</span></li>
+    <li>{icon('video')}<span>Показ по видео до брони</span></li>
+    <li>{icon('shield')}<span>Адвокат проверяет документы и долги</span></li>
+    <li>{icon('bank')}<span>Оплата только на счёт продавца</span></li>
     <li>{icon('doc')}<span>Договор на русском и турецком</span></li>
   </ul>
 
@@ -483,7 +494,7 @@ def build_index() -> str:
     <div class="wrap">
       <div class="coast__head">
         <h2 id="coast-h">Пять районов вдоль моря</h2>
-        <p>Схема побережья от Мерсина на запад, не в масштабе. Нажмите на район, чтобы открыть его объекты.</p>
+        <p>Нажмите на район, чтобы увидеть его квартиры.</p>
       </div>
       <div class="coast__map">
 {stations}
@@ -494,13 +505,10 @@ def build_index() -> str:
   <section class="section" aria-labelledby="show-h">
     <div class="wrap">
       <div class="section__head">
-        <div>
-          <h2 id="show-h">Сейчас в каталоге</h2>
-          <p class="section__note">Код объекта можно отправить менеджеру в мессенджер, он сразу поймёт, о какой квартире речь.</p>
-        </div>
+        <h2 id="show-h">Сейчас в каталоге</h2>
         <div class="tabs" role="group" aria-label="Показать в подборке">
           <button class="chip" type="button" data-tab="all" aria-pressed="true">Все <span class="chip__n num">{N_ALL}</span></button>
-          <button class="chip" type="button" data-tab="ready" aria-pressed="false">Готовые <span class="chip__n num">{cnt(lambda x: x['st'] == 'ready')}</span></button>
+          <button class="chip" type="button" data-tab="ready" aria-pressed="false">Дом сдан <span class="chip__n num">{cnt(lambda x: x['st'] == 'ready')}</span></button>
           <button class="chip" type="button" data-tab="build" aria-pressed="false">Строятся <span class="chip__n num">{cnt(lambda x: x['st'] == 'build')}</span></button>
           <button class="chip" type="button" data-tab="sea" aria-pressed="false">До 200 м до моря <span class="chip__n num">{cnt(lambda x: x['sea'] <= 200)}</span></button>
         </div>
@@ -513,13 +521,8 @@ def build_index() -> str:
   <section class="navy" id="quiz" aria-labelledby="quiz-h">
     <div class="wrap quizband">
       <div class="quizband__intro">
-        <h2 id="quiz-h">Шесть вопросов вместо вечера в каталоге</h2>
-        <p>Расскажите, для чего и за сколько покупаете. Сверим ответы с каталогом и проектами застройщиков, которых ещё нет на сайте.</p>
-        <ul class="quizband__list">
-          <li>{icon('check')}<span>3–5 вариантов под ваш бюджет, с минусами каждого</span></li>
-          <li>{icon('check')}<span>Расчёт полной стоимости: цена, налог на tapu, оформление</span></li>
-          <li>{icon('check')}<span>Ответ про ВНЖ: подходит ли квартира по цене</span></li>
-        </ul>
+        <h2 id="quiz-h">Подберём квартиру за 6 вопросов</h2>
+        <p>Ответьте, и сразу увидите подходящие квартиры с ценами. Без телефона и регистрации.</p>
         <figure class="quizband__photo"><img src="img/i3-800.jpg" width="800" height="1422" loading="lazy" decoding="async" alt="Жилые комплексы у моря в Мерсине"></figure>
       </div>
       <div class="quiz quiz--inline" data-quiz-root></div>
@@ -535,9 +538,9 @@ def build_index() -> str:
       <figure class="visit">
         <img src="img/about-800.jpg" width="800" height="533" loading="lazy" decoding="async" alt="Побережье Мерсина: жилые комплексы у самой воды">
         <figcaption>
-          <h3>Приезжайте посмотреть вживую</h3>
-          <p>Встретим в Мерсине, покажем несколько объектов за день и район вокруг.</p>
-          <a class="btn btn--light" href="{wa_link('Здравствуйте! Хочу приехать на просмотр в Мерсин.')}">{icon('wa')}Договориться о поездке</a>
+          <h3>Приезжайте на просмотр</h3>
+          <p>Встретим в Мерсине и покажем несколько квартир за день.</p>
+          <a class="btn btn--light" href="{wa_link('Здравствуйте! Хочу приехать на просмотр в Мерсин.')}">{icon('wa')}Договориться в WhatsApp</a>
         </figcaption>
       </figure>
     </div>
@@ -546,10 +549,10 @@ def build_index() -> str:
   <section class="ink" id="calc" aria-labelledby="calc-h">
     <div class="wrap calc">
       <div class="calc__intro">
-        <h2 id="calc-h">Сколько платить в месяц и сколько стоит покупка целиком</h2>
-        <p>Рассрочку дают застройщики на время стройки, условия у каждого свои. Мы подбираем проекты с первым взносом от 15{NB}000{NB}€ и сроком до 36 месяцев.</p>
+        <h2 id="calc-h">Рассрочка: платёж в месяц и полная цена</h2>
+        <p>Рассрочку дают застройщики, пока дом строится. Расчёт в евро.</p>
         <form class="calc__form" id="calc-form" onsubmit="return false">
-          <label class="field"><span>Объект в рассрочку</span>
+          <label class="field"><span>Объект</span>
             <select class="select" name="lot"><option value="">Своя сумма</option>{lot_opts}</select>
           </label>
           <label class="field"><span>Стоимость квартиры, €</span>
@@ -577,19 +580,17 @@ def build_index() -> str:
         <div class="calc__monthly"><span>Платёж в месяц, <span data-out="months">24</span> мес.</span><strong class="num" data-out="monthly">3 500 €</strong></div>
         <div class="paybar">
           <div class="paybar__track"><span class="paybar__tick" style="--p:30%"></span></div>
-          <div class="paybar__legend"><span>Первый взнос <b class="num" data-out="down">36 000 €</b></span><span>Остаток до сдачи дома <b class="num" data-out="rest">84 000 €</b></span></div>
+          <div class="paybar__legend"><span>Первый взнос <b class="num" data-out="down">36 000 €</b></span><span>Остаток до сдачи <b class="num" data-out="rest">84 000 €</b></span></div>
         </div>
         <dl class="costs">
           <div><dt>Налог на регистрацию права (tapu), 4%</dt><dd class="num" data-out="tapu">4 800 €</dd></div>
-          <div><dt>Оценка, перевод, нотариус, страховка DASK, около 1–2%</dt><dd class="num" data-out="fees">1 200–2 400 €</dd></div>
-          <div><dt>Aidat, обслуживание комплекса</dt><dd>зависит от комплекса</dd></div>
+          <div><dt>Оформление: нотариус, перевод, оценка, страховка, 1–2%</dt><dd class="num" data-out="fees">1 200–2 400 €</dd></div>
           <div class="total"><dt>Итого с расходами</dt><dd class="num" data-out="total">126 000–127 200 €</dd></div>
         </dl>
         <div class="calc__actions">
-          <a class="btn btn--light" data-calc-send href="{WA}">{icon('wa')}Получить график в WhatsApp</a>
-          <button class="btn btn--ghost-night" type="button" data-quiz>Подобрать объект</button>
+          <a class="btn btn--light" data-calc-send href="{WA}">{icon('wa')}Отправить расчёт в WhatsApp</a>
         </div>
-        <p class="calc__fine">Расчёт ориентировочный. Налог 4% часто делят пополам с продавцом, это записывают в договор.</p>
+        <p class="calc__fine">Расчёт примерный. Налог 4% часто делят с продавцом пополам.</p>
       </div>
     </div>
   </section>
@@ -598,10 +599,9 @@ def build_index() -> str:
     <div class="wrap">
       <div class="section__head">
         <div>
-          <h2 id="steps-h">Как проходит покупка</h2>
-          <p class="section__note">Почти весь путь можно пройти из дома. Прилететь придётся, если хотите увидеть квартиру своими глазами или подаёте на ВНЖ.</p>
+          <h2 id="steps-h">Как купить квартиру</h2>
+          <p class="section__note">Почти всё можно сделать удалённо.</p>
         </div>
-        <button class="textlink" type="button" data-quiz>Начать с подбора {icon('chev', 'icon icon--sm')}</button>
       </div>
       <ol class="steps">{steps_html}</ol>
     </div>
@@ -610,7 +610,7 @@ def build_index() -> str:
   <section class="section" id="team" aria-labelledby="trust-h">
     <div class="wrap trust">
       <div>
-        <div class="section__head"><div><h2 id="trust-h">Кто ведёт вашу сделку</h2><p class="section__note">Один менеджер от первой переписки до ключей, адвокат проверяет документы до задатка.</p></div></div>
+        <div class="section__head"><div><h2 id="trust-h">Кто ведёт вашу сделку</h2><p class="section__note">Один менеджер от первого сообщения до ключей.</p></div></div>
         <div class="people">
           <div class="person"><div class="person__photo">[ФОТО 4:5]</div><h3><span class="ph">[ИМЯ]</span></h3><p><span class="ph">[роль, районы, языки]</span></p></div>
           <div class="person"><div class="person__photo">[ФОТО 4:5]</div><h3><span class="ph">[ИМЯ]</span></h3><p><span class="ph">[роль, районы, языки]</span></p></div>
@@ -618,14 +618,10 @@ def build_index() -> str:
         </div>
       </div>
       <div class="passport">
-        <h3>Паспорт агентства</h3>
+        <h3>Об агентстве</h3>
         <dl class="kv">
-          <div><dt>Лицензия</dt><dd>Taşınmaz Ticareti Yetki Belgesi <span class="ph">[№]</span></dd></div>
-          <div><dt>Офис</dt><dd><span class="ph">[АДРЕС ОФИСА]</span>, Мерсин</dd></div>
-          <div><dt>Часы работы</dt><dd><span class="ph">[ЧАСЫ РАБОТЫ]</span></dd></div>
-          <div><dt>В Мерсине с</dt><dd><span class="ph">[ГОД]</span></dd></div>
-          <div><dt>Закрытых сделок</dt><dd><span class="ph">[N]</span></dd></div>
-          <div><dt>Отзывы Google</dt><dd><span class="ph">[X,X из 5, N отзывов]</span></dd></div>
+          {passport}
+          <div><dt>Город</dt><dd>Мерсин, Турция</dd></div>
           <div><dt>Телефон и WhatsApp</dt><dd><a href="{PHONE_HREF}" class="num">{PHONE}</a></dd></div>
         </dl>
       </div>
@@ -634,7 +630,7 @@ def build_index() -> str:
 
   <section class="section" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
-      <div class="section__head"><div><h2 id="faq-h">Что спрашивают перед покупкой</h2><p class="section__note">Не нашли свой вопрос? Напишите в WhatsApp, ответим в рабочее время.</p></div></div>
+      <div class="section__head"><div><h2 id="faq-h">Частые вопросы</h2><p class="section__note">Не нашли ответ? <a href="{WA}">Спросите в WhatsApp</a></p></div></div>
       <div class="faq"><div>{faq_cols[0]}</div><div>{faq_cols[1]}</div></div>
     </div>
   </section>
@@ -642,16 +638,15 @@ def build_index() -> str:
   <section class="navy" id="lead" aria-labelledby="lead-h">
     <div class="wrap lead">
       <div>
-        <h2 id="lead-h">Дом в Мерсине ближе, чем кажется</h2>
-        <p class="lead__sub">Оставьте контакт, и мы пришлём 3–5 вариантов под ваш бюджет.</p>
+        <h2 id="lead-h">Пришлём 3–5 вариантов под ваш бюджет</h2>
         <ul class="lead__list">
-          <li>{icon('video')}<span>С видео с объекта и минусами каждого варианта.</span></li>
-          <li>{icon('doc')}<span>С расчётом полной стоимости: цена, налог на tapu, оформление, мебель.</span></li>
-          <li>{icon('key')}<span>С ответом про ВНЖ: проходит ли квартира по цене и открыт ли квартал для иностранцев.</span></li>
+          <li>{icon('video')}<span>Видео с каждого объекта</span></li>
+          <li>{icon('doc')}<span>Полная стоимость с налогами</span></li>
+          <li>{icon('key')}<span>Ответ про ВНЖ</span></li>
         </ul>
         <div class="lead__direct">{lead_direct}</div>
       </div>
-      {lead_form('lead', 'Заявка на подбор', 'Получить подборку')}
+      {lead_form('lead', 'Заявка на подбор')}
     </div>
   </section>
 </main>
@@ -660,7 +655,7 @@ def build_index() -> str:
 
 # ---------------------------------------------------------------- catalog.html
 def build_catalog() -> str:
-    chips = f'<span class="districts__label">Вдоль моря</span><button class="chip" type="button" data-district="all" aria-pressed="true">Все районы <span class="chip__n num">{N_ALL}</span></button>'
+    chips = f'<span class="districts__label">Район</span><button class="chip" type="button" data-district="all" aria-pressed="true">Все районы <span class="chip__n num">{N_ALL}</span></button>'
     sheet_d = ""
     for k, n, _ in reversed(DISTRICTS):
         c = district_stats(k)[0]
@@ -670,11 +665,11 @@ def build_catalog() -> str:
     cards += f"""
 <aside class="insert" aria-label="Подбор вне каталога">
   <div>
-    <h3>Не нашли подходящее? Пришлём проекты, которых ещё нет на сайте</h3>
-    <p>Ответьте на шесть вопросов, и мы сверим бюджет и цель с проектами застройщиков. Или напишите сразу, можно голосовым сообщением.</p>
+    <h3>Нет подходящего? Подберём из проектов, которых нет на сайте</h3>
+    <p>Ответьте на 6 вопросов или напишите в WhatsApp, можно голосовым.</p>
   </div>
   <div class="insert__actions">
-    <button class="btn btn--ink" type="button" data-quiz>{icon('spark')}Подбор за минуту</button>
+    <button class="btn btn--ink" type="button" data-quiz>{icon('spark')}Подобрать квартиру</button>
     <a class="btn btn--wa" href="{WA}">{icon('wa')}WhatsApp</a>
   </div>
 </aside>"""
@@ -688,7 +683,7 @@ def build_catalog() -> str:
     <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a>{icon('chev')}<span aria-current="page">Каталог</span></nav>
     <div class="pagehead">
       <h1>Квартиры в Мерсине</h1>
-      <p><span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span> из {N_ALL}, цены в евро</p>
+      <p><span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span> у моря в пяти районах</p>
     </div>
     <div class="districts" role="group" aria-label="Районы с запада на восток вдоль моря">{chips}</div>
   </div>
@@ -702,7 +697,7 @@ def build_catalog() -> str:
         <fieldset class="field field--seg"><legend>Статус дома</legend>
           <div class="seg">
             <label><input type="radio" name="st" value="any" checked><span>Любой</span></label>
-            <label><input type="radio" name="st" value="ready"><span>Готовое</span></label>
+            <label><input type="radio" name="st" value="ready"><span>Сдан</span></label>
             <label><input type="radio" name="st" value="build"><span>Строится</span></label>
           </div>
         </fieldset>
@@ -715,18 +710,18 @@ def build_catalog() -> str:
           </div>
         </fieldset>
         <label class="field"><span>Бюджет до</span>
-          <select class="select" name="max"><option value="">Любой</option><option value="50000">50 000 €</option><option value="75000">75 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
+          <select class="select" name="max"><option value="">Любой</option><option value="40000">40 000 €</option><option value="60000">60 000 €</option><option value="80000">80 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
         </label>
         <label class="field"><span>До моря</span>
-          <select class="select" name="sea"><option value="">Любое расстояние</option><option value="100">до 100 м</option><option value="200">до 200 м</option><option value="350">до 350 м</option><option value="500">до 500 м</option></select>
+          <select class="select" name="sea"><option value="">Любое</option><option value="100">до 100 м</option><option value="200">до 200 м</option><option value="350">до 350 м</option><option value="500">до 500 м</option></select>
         </label>
         <label class="field"><span>Сортировка</span>
-          <select class="select" name="sort"><option value="pop">Сначала популярные</option><option value="cheap">Сначала дешевле</option><option value="dear">Сначала дороже</option><option value="ppm">По цене за м²</option><option value="sea">Ближе к морю</option></select>
+          <select class="select" name="sort"><option value="pop">Популярные</option><option value="cheap">Дешевле</option><option value="dear">Дороже</option><option value="ppm">Дешевле за м²</option><option value="sea">Ближе к морю</option></select>
         </label>
         <input type="hidden" name="usdmin" value="">
         <div class="sheet__foot">
           <button class="btn btn--line" type="button" data-reset>Сбросить</button>
-          <button class="btn btn--ink" type="button" data-close-filters>Показать <span class="num" data-found>{N_ALL}</span>&nbsp;<span data-found-word>{objects_word(N_ALL)}</span></button>
+          <button class="btn btn--ink" type="button" data-close-filters><span>Показать <span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span></span></button>
         </div>
       </form>
       <p class="filterbar__count">Найдено&nbsp;<strong class="num" data-found>{N_ALL}</strong></p>
@@ -736,9 +731,9 @@ def build_catalog() -> str:
   <div class="wrap results">
     <div class="active-row" id="active" aria-live="polite"></div>
     <div class="empty" id="empty">
-      <h2>По этим условиям объектов нет</h2>
-      <p>Уберите фильтр расстояния до моря или увеличьте бюджет. Или пройдите подбор: часть проектов ещё не опубликована.</p>
-      <div class="empty__actions"><button class="btn btn--line" type="button" data-reset>Сбросить фильтры</button><button class="btn btn--ink" type="button" data-quiz>Подбор за минуту</button></div>
+      <h2>Под эти фильтры ничего нет</h2>
+      <p>Уберите один из фильтров. Часть проектов ещё не на сайте: их подберём вручную.</p>
+      <div class="empty__actions"><button class="btn btn--line" type="button" data-reset>Сбросить фильтры</button><button class="btn btn--ink" type="button" data-quiz>Подобрать квартиру</button></div>
     </div>
     <h2 class="sr-only">Объекты</h2>
     <div class="grid" id="results">{cards}</div>
@@ -762,8 +757,9 @@ def build_object(x: dict) -> str:
         f'<button type="button" data-src="img/{p["f"]}" aria-current="{"true" if i == 0 else "false"}" aria-label="Фото {i + 1} из {n_ph}"><img src="img/{p["f"]}" width="{p["w"]}" height="{p["h"]}" alt="" loading="lazy" decoding="async"></button>'
         for i, p in enumerate(photos)
     )
-    status_badge: str = '<span class="badge badge--ready">Готовое</span>' if x["st"] == "ready" else '<span class="badge badge--build">Строится</span>'
-    status_word: str = "Готовое" if x["st"] == "ready" else "Строится"
+    status_badge: str = '<span class="badge badge--ready">Дом сдан</span>' if x["st"] == "ready" else '<span class="badge badge--build">Строится</span>'
+    status_word: str = "Дом сдан" if x["st"] == "ready" else "Строится"
+    cheapest: str = '<span class="badge badge--sea">Самая низкая цена в каталоге</span>' if x["eur"] == MIN_EUR else ""
     first_line: str = '<span class="badge badge--sea">Первая линия</span>' if x["sea"] <= 100 else ""
 
     closer = sorted([l for l in LOTS if l["sea"] < x["sea"]], key=lambda l: l["sea"])
@@ -781,7 +777,7 @@ def build_object(x: dict) -> str:
         sea_note = f"Ближе к морю только код {closer[0]['code']} ({DNAME[closer[0]['d']]}, {closer[0]['sea']} м)."
     else:
         sea_note = f"Ближе к морю {len(closer)} {objects_word(len(closer))} из {N_ALL}, ближайший в {closer[0]['sea']} м."
-    sea_note += f" Серые точки: остальные {N_ALL - 1} {objects_word(N_ALL - 1)} каталога."
+    sea_note += " Серые точки: другие объекты."
 
     def sim_score(o: dict) -> float:
         return abs(math.log(o["eur"] / x["eur"])) * 3 + (0 if o["d"] == x["d"] else 1) + abs(o["sea"] - x["sea"]) / 800
@@ -795,17 +791,17 @@ def build_object(x: dict) -> str:
     wa_video: str = wa_link(f"Здравствуйте! Пришлите, пожалуйста, видеообзор объекта {x['code']}: {x['t']}.")
 
     if x["usd"] >= 200000:
-        permit = f"ВНЖ: цена в каталоге около {num(x['usd'])}{NB}$, это выше порога 200{NB}000{NB}$. Решают официальная оценка и квота квартала для иностранцев, адрес проверим до брони."
+        permit = f"Подходит для ВНЖ: около {num(x['usd'])}{NB}$ при пороге 200{NB}000{NB}$. Окончательно решает официальная оценка, проверим до брони."
     else:
-        permit = f"ВНЖ: цена около {num(x['usd'])}{NB}$, это ниже порога 200{NB}000{NB}$ для ВНЖ через покупку жилья. Подойдёт для жизни, отдыха и аренды."
+        permit = f"Для ВНЖ не подходит: нужно от 200{NB}000{NB}$. Для жизни, отдыха и аренды подходит."
 
-    area_dd = f'{x["area"]} м²' if x["area"] else '<span class="ph">[площадь]</span>'
+    area_dd = f'{x["area"]} м²' if x["area"] else "уточняем"
     ppm_dd = money_span(ppm_e, ppm_u, "num", "/м²") if ppm_e else "—"
     beds_word = plural(x["beds"], "спальня", "спальни", "спален")
     features = "".join(f"<li>{icon('check')}{f}</li>" for f in x["features"])
     c_d, pmin_d, smin_d = district_stats(x["d"])
-    panel_ppm = f'<p class="panel__sub">{money_span(ppm_e, ppm_u, "num", "/м²")}, курс USD на {USD_RATE_DATE}</p>' if ppm_e else f'<p class="panel__sub">Курс USD на {USD_RATE_DATE}</p>'
-    plan_row = '<div><dt>Рассрочка</dt><dd>от застройщика, график пришлём</dd></div>' if x["st"] == "build" else ""
+    panel_ppm = f'<p class="panel__sub">{money_span(ppm_e, ppm_u, "num", "/м²")}</p>' if ppm_e else ""
+    plan_row = '<dl class="kv more-facts"><div><dt>Рассрочка</dt><dd>от застройщика, график пришлём</dd></div></dl>' if x["st"] == "build" else ""
     p0 = photos[0]
 
     meta_area = f'{x["area"]} м², ' if x["area"] else ""
@@ -821,15 +817,16 @@ def build_object(x: dict) -> str:
       <div class="obj-head__meta">
         {status_badge}
         {first_line}
+        {cheapest}
         <span>{d_name}, {DTOWN[x['d']]}</span>
         {to_sea(x['sea'])}
-        <span class="num">Код {x['code']}</span>
       </div>
+      <p class="obj-head__price"><strong>{money_span(x['eur'], x['usd'])}</strong> <span class="num">{x['rooms']}{f", {x['area']} м²" if x['area'] else ""}</span></p>
     </div>
   </div>
   <nav class="subnav" aria-label="Разделы страницы">
     <div class="wrap"><ul>
-      <li><a href="#photos">Фото</a></li><li><a href="#facts">Характеристики</a></li><li><a href="#sea">До моря</a></li><li><a href="#cost">Стоимость покупки</a></li><li><a href="#district">Район</a></li><li><a href="#similar">Похожие</a></li>
+      <li><a href="#photos">Фото</a></li><li><a href="#facts">Характеристики</a></li><li><a href="#sea">До моря</a></li><li><a href="#cost">Расходы</a></li><li><a href="#district">Район</a></li><li><a href="#similar">Похожие</a></li>
     </ul></div>
   </nav>
 
@@ -837,15 +834,15 @@ def build_object(x: dict) -> str:
     <div class="obj__main">
       <section id="photos" aria-label="Фотографии">
         <div class="gallery">
-          <figure class="gallery__main" tabindex="0" aria-label="Фото объекта, стрелки влево и вправо листают">
+          <figure class="gallery__main" tabindex="0" aria-label="Фото объекта. Нажмите, чтобы открыть на весь экран; стрелки листают">
             <img id="gallery-main" src="img/{p0['f']}" width="{p0['w']}" height="{p0['h']}" alt="{x['t']}" fetchpriority="high">
             <button class="gallery__nav gallery__nav--prev" type="button" data-gal="-1" aria-label="Предыдущее фото">{icon('chev')}</button>
             <button class="gallery__nav gallery__nav--next" type="button" data-gal="1" aria-label="Следующее фото">{icon('chev')}</button>
             <span class="gallery__count num" id="gallery-count">1 / {n_ph}</span>
+            <button class="gallery__close" type="button" data-gal-close aria-label="Закрыть фото">{icon('close')}</button>
           </figure>
           <div class="gallery__thumbs">{thumbs}</div>
           <div class="gallery__bar">
-            <span>Видеообзор и планировку пришлём в мессенджер.</span>
             <a class="textlink" href="{wa_video}">{icon('video', 'icon icon--sm')}Запросить видеообзор</a>
           </div>
         </div>
@@ -865,11 +862,7 @@ def build_object(x: dict) -> str:
         </dl>
         <div class="prose"><p>{x['desc']}</p></div>
         <ul class="feature-list">{features}</ul>
-        <dl class="kv more-facts">
-          {plan_row}
-          <div><dt>Этаж</dt><dd><span class="ph">[N из N]</span></dd></div>
-          <div><dt>Aidat</dt><dd><span class="ph">[€ в месяц]</span></dd></div>
-        </dl>
+        {plan_row}
       </section>
 
       <section id="sea" aria-labelledby="sea-h">
@@ -888,14 +881,14 @@ def build_object(x: dict) -> str:
       </section>
 
       <section id="cost" aria-labelledby="cost-h">
-        <h2 id="cost-h">Сколько стоит покупка целиком</h2>
+        <h2 id="cost-h">Полная стоимость</h2>
         <div class="costtable">
           <div class="costbar" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="costbar__legend"><span><i style="background:var(--shore)"></i>Цена квартиры</span><span><i style="background:var(--ink)"></i>Налог на tapu</span><span><i style="background:var(--control)"></i>Оформление</span></div>
           <dl class="kv">
             <div><dt>Цена квартиры</dt><dd class="num">{eur(x['eur'])}</dd></div>
             <div><dt>Налог на регистрацию права (tapu), 4%</dt><dd class="num">{eur(tapu)}</dd></div>
-            <div><dt>Оценка, перевод, нотариус, страховка DASK, около 1–2%</dt><dd class="num">{num(x['eur'] * 0.01)}–{eur(x['eur'] * 0.02)}</dd></div>
+            <div><dt>Оформление: нотариус, перевод, оценка, страховка, 1–2%</dt><dd class="num">{num(x['eur'] * 0.01)}–{eur(x['eur'] * 0.02)}</dd></div>
             <div><dt>Подключение воды и электричества</dt><dd>разово, по счёту</dd></div>
             <div class="total"><dt>Итого с расходами</dt><dd class="num">{num(x['eur'] * 1.05)}–{eur(x['eur'] * 1.06)}</dd></div>
           </dl>
@@ -907,15 +900,14 @@ def build_object(x: dict) -> str:
         <h2 id="district-h">{d_name}</h2>
         <div class="district-card">
           <div class="prose">
-            <p>{d_name} входит в район {DTOWN[x['d']]} на побережье к западу от центра Мерсина. В каталоге {c_d} {objects_word(c_d)} здесь: от {eur(pmin_d)}, ближайший в {smin_d} м от моря.</p>
-            <p><span class="ph">[2–3 предложения о районе: пляж, магазины, школы, время до центра Мерсина]</span></p>
+            <p>{d_name}, район {DTOWN[x['d']]}, к западу от центра Мерсина. Здесь {c_d} {objects_word(c_d)} от {eur(pmin_d)}.</p>
           </div>
           <a class="btn btn--line" href="catalog.html?d={x['d']}">Все объекты: {d_name}</a>
         </div>
       </section>
 
       <section id="similar" aria-labelledby="similar-h">
-        <h2 id="similar-h">Похожие по бюджету и району</h2>
+        <h2 id="similar-h">Похожие квартиры</h2>
         <div class="grid">{similar}</div>
       </section>
     </div>
@@ -929,20 +921,16 @@ def build_object(x: dict) -> str:
         {status_badge}
       </div>
       <div class="panel__facts"><span>{x['rooms']}</span>{f'<span class="num">{x["area"]} м²</span>' if x['area'] else ''}{to_sea(x['sea'])}<span class="num">Код {x['code']}</span></div>
-      {lead_form('view', 'Запись на просмотр', 'Записаться на просмотр', x)}
-      <div class="panel__msg">
-        {tg_btn()}
-        <a class="btn btn--wa" href="{wa_obj}">{icon('wa')}WhatsApp</a>
-        <a class="btn btn--line" href="{PHONE_HREF}">{icon('phone')}Позвонить</a>
-      </div>
-      <p class="panel__note">Онлайн-показ по видеосвязи: покажем квартиру, вид и дорогу до моря.</p>
+      <h2 class="panel__h">Записаться на просмотр</h2>
+      {lead_form('view', 'Запись на просмотр', x)}
+      <button class="textlink panel__quiz" type="button" data-quiz>{icon('spark', 'icon icon--sm')}Не то? Подобрать другую квартиру</button>
     </aside>
   </div>
 </main>
 <div class="mbar" aria-label="Быстрая связь">
-  <div class="mbar__price"><strong>{money_span(x['eur'], x['usd'])}</strong><span class="num">{x['rooms']}{f", {x['area']} м²" if x['area'] else ""}, код {x['code']}</span></div>
-  <a class="btn btn--wa" href="{wa_obj}" aria-label="WhatsApp">{icon('wa')}</a>
-  <a class="btn btn--ink" href="#view-form" data-focus-view>Просмотр</a>
+  <a class="btn btn--wa" href="{wa_obj}">{icon('wa')}WhatsApp</a>
+  <a class="btn btn--ink" href="#view-form" data-focus-view>Записаться</a>
+  <a class="btn btn--line mbar__call" href="{PHONE_HREF}" aria-label="Позвонить {PHONE}">{icon('phone')}</a>
 </div>
 {footer(None)}"""
 
@@ -969,17 +957,17 @@ def build_policy() -> str:
 <main id="main" class="wrap doc">
   <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a>{icon('chev')}<span aria-current="page">Политика конфиденциальности</span></nav>
   <h1>Политика конфиденциальности</h1>
-  <p class="doc__note">Черновик для согласования с юристом агентства. <span class="ph">[дата редакции]</span></p>
+  <p class="doc__note">Черновик, согласуется с юристом агентства.</p>
   <h2>Какие данные мы получаем</h2>
-  <p>Имя, телефон и ответы из формы подбора, если вы сами их отправили. Сайт не использует рекламные трекеры и не продаёт данные третьим лицам.</p>
+  <p>Сообщение, которое вы сами отправили нам в мессенджер: имя, номер и ответы подбора. Сайт не использует рекламные трекеры и не передаёт данные третьим лицам.</p>
   <h2>Зачем</h2>
   <p>Чтобы ответить на заявку: прислать подборку объектов, расчёт расходов и договориться о показе. Рассылок не будет.</p>
   <h2>Где хранятся</h2>
-  <p>Заявка уходит менеджеру в мессенджер, который вы выбрали. Ответы квиза до отправки хранятся только в вашем браузере, их можно удалить, очистив данные сайта.</p>
+  <p>Сообщение хранится в переписке с менеджером. Ответы подбора до отправки хранятся только в вашем браузере, их можно удалить, очистив данные сайта.</p>
   <h2>Как удалить данные</h2>
-  <p>Напишите в WhatsApp <a href="{WA}">{PHONE}</a>, и мы удалим переписку и контакт в течение <span class="ph">[N]</span> дней.</p>
+  <p>Напишите в WhatsApp <a href="{WA}">{PHONE}</a>, и мы удалим переписку и контакт.</p>
   <h2>Кто обрабатывает</h2>
-  <p>EXEN Real Estate, Мерсин, Турция. <span class="ph">[юридическое название, адрес, налоговый номер]</span></p>
+  <p>EXEN Real Estate, Мерсин, Турция.</p>
 </main>
 {footer(None)}"""
 
@@ -990,8 +978,8 @@ def build_404() -> str:
 {header('')}
 <main id="main" class="wrap doc doc--center">
   <h1>Такой страницы нет</h1>
-  <p>Возможно, объект уже продан или ссылка устарела. Посмотрите каталог или пройдите подбор.</p>
-  <div class="doc__actions"><a class="btn btn--ink" href="catalog.html">Открыть каталог</a><button class="btn btn--line" type="button" data-quiz>Подбор за минуту</button></div>
+  <p>Возможно, объект продан или ссылка устарела.</p>
+  <div class="doc__actions"><a class="btn btn--ink" href="catalog.html">Весь каталог</a><button class="btn btn--line" type="button" data-quiz>Подобрать квартиру</button></div>
 </main>
 {footer(None)}"""
 

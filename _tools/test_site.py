@@ -1,0 +1,378 @@
+"""End-to-end tests of the generated site: what a visitor clicks must work at phone and desktop widths.
+
+Run: python -m pytest _tools/test_site.py -q
+Needs: pip install pytest playwright && python -m playwright install chromium
+"""
+from __future__ import annotations
+
+import re
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from pathlib import Path
+from urllib.parse import unquote
+
+import pytest
+from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
+
+ROOT: Path = Path(__file__).resolve().parent.parent
+PAGES: list[str] = sorted(p.name for p in ROOT.glob("*.html"))
+OBJECTS: list[str] = [p for p in PAGES if p.startswith("obekt-")]
+CHEAP_OBJECT: str = "obekt-1-1-v-tomyuke-za-38-000-tomyuk.html"
+PHONE_VP: dict = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2}
+DESK_VP: dict = {"viewport": {"width": 1440, "height": 900}}
+
+
+@pytest.fixture(scope="session")
+def base() -> Iterator[str]:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port: int = s.getsockname()[1]
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=ROOT,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.0)
+    yield f"http://127.0.0.1:{port}/"
+    server.terminate()
+
+
+@pytest.fixture(scope="session")
+def browser() -> Iterator[Browser]:
+    with sync_playwright() as p:
+        b: Browser = p.chromium.launch()
+        yield b
+        b.close()
+
+
+def open_page(browser: Browser, base: str, path: str, vp: dict) -> tuple[BrowserContext, Page, list[str]]:
+    ctx: BrowserContext = browser.new_context(**vp)
+    page: Page = ctx.new_page()
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + path, wait_until="networkidle")
+    return ctx, page, errors
+
+
+@pytest.fixture()
+def phone(browser: Browser, base: str) -> Iterator[Page]:
+    ctx: BrowserContext = browser.new_context(**PHONE_VP)
+    yield ctx.new_page()
+    ctx.close()
+
+
+@pytest.fixture()
+def desk(browser: Browser, base: str) -> Iterator[Page]:
+    ctx: BrowserContext = browser.new_context(**DESK_VP)
+    yield ctx.new_page()
+    ctx.close()
+
+
+# ---------------------------------------------------------------- static checks
+@pytest.mark.parametrize("name", PAGES)
+def test_local_links_and_assets_exist(name: str) -> None:
+    html: str = (ROOT / name).read_text(encoding="utf-8")
+    missing: list[str] = []
+    for ref in re.findall(r'(?:href|src)="([^"#?]+)', html):
+        if re.match(r"^(https?:|mailto:|tel:|data:)", ref):
+            continue
+        if not (ROOT / unquote(ref)).exists():
+            missing.append(ref)
+    assert not missing, f"{name}: broken local references {missing}"
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_every_page_has_a_phone_link_and_one_h1(name: str) -> None:
+    html: str = (ROOT / name).read_text(encoding="utf-8")
+    assert 'href="tel:' in html, f"{name}: no tap-to-call link"
+    assert html.count("<h1") == 1, f"{name}: expected exactly one h1"
+
+
+# ---------------------------------------------------------------- render checks
+@pytest.mark.parametrize("width", [360, 390, 768, 1440])
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT, "politika.html", "404.html"])
+def test_no_errors_no_horizontal_scroll(browser: Browser, base: str, name: str, width: int) -> None:
+    ctx, page, errors = open_page(browser, base, name, {"viewport": {"width": width, "height": 800}})
+    scroll_width: int = page.evaluate("document.documentElement.scrollWidth")
+    ctx.close()
+    assert not errors, f"console errors: {errors}"
+    assert scroll_width <= width, f"horizontal scroll: {scroll_width}px at {width}px"
+
+
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT])
+def test_large_text_does_not_break_layout(browser: Browser, base: str, name: str) -> None:
+    ctx, page, _ = open_page(browser, base, name, {"viewport": {"width": 360, "height": 740}, "is_mobile": True})
+    page.evaluate("document.documentElement.style.fontSize = '125%'")
+    page.wait_for_timeout(200)
+    scroll_width: int = page.evaluate("document.documentElement.scrollWidth")
+    ctx.close()
+    assert scroll_width <= 360, f"125% text causes horizontal scroll: {scroll_width}px"
+
+
+TAP_TARGETS_JS = """() => {
+  const out = [];
+  const els = document.querySelectorAll('a[href], button, input:not([type=hidden]), select, summary, [role=button]');
+  for (const el of els) {
+    if (el.closest('[hidden], dialog:not([open]), .form__done, .sr-only')) continue;
+    if (el.matches('input[type=radio], input[type=checkbox]') && el.closest('label')) continue;  // the label is the target
+    if (el.closest('p, li, dd, .form__fine, .crumbs, .foot__legal')) continue;  // inline text links
+    if (el.closest('.lot__title')) continue;  // stretched link: the whole card is the target
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    if (!r.width || !r.height || cs.visibility === 'hidden' || cs.display === 'none') continue;
+    if (Math.min(r.width, r.height) < 44) out.push(`${el.tagName.toLowerCase()}.${el.className} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+  }
+  return out;
+}"""
+
+
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT])
+def test_tap_targets_are_at_least_44px_on_phone(phone: Page, base: str, name: str) -> None:
+    phone.goto(base + name, wait_until="networkidle")
+    small: list[str] = phone.evaluate(TAP_TARGETS_JS)
+    assert not small, "tap targets under 44px:\n" + "\n".join(small)
+
+
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT])
+def test_heading_levels_do_not_skip(desk: Page, base: str, name: str) -> None:
+    desk.goto(base + name, wait_until="networkidle")
+    levels: list[int] = desk.evaluate("() => [...document.querySelectorAll('h1,h2,h3,h4')].filter(h => !h.closest('dialog')).map(h => +h.tagName[1])")
+    jumps: list[tuple[int, int]] = [(a, b) for a, b in zip(levels, levels[1:]) if b > a + 1]
+    assert not jumps, f"heading level jumps {jumps}"
+
+
+def test_images_load_and_have_alt(desk: Page, base: str) -> None:
+    for name in ["index.html", CHEAP_OBJECT]:
+        desk.goto(base + name, wait_until="networkidle")
+        desk.evaluate("async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { scrollTo(0, y); await new Promise(r => setTimeout(r, 30)); } }")
+        desk.wait_for_load_state("networkidle")
+        broken: list[str] = desk.evaluate("() => [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src)")
+        no_alt: list[str] = desk.evaluate("() => [...document.images].filter(i => !i.hasAttribute('alt')).map(i => i.src)")
+        assert not broken, f"{name}: broken images {broken}"
+        assert not no_alt, f"{name}: images without alt {no_alt}"
+
+
+# ---------------------------------------------------------------- catalog
+def visible_prices(page: Page) -> list[int]:
+    return page.evaluate("() => [...document.querySelectorAll('#results .lot')].filter(c => !c.hidden).map(c => +c.dataset.price)")
+
+
+def test_catalog_budget_from_url(desk: Page, base: str) -> None:
+    desk.goto(base + "catalog.html?max=60000", wait_until="networkidle")
+    prices: list[int] = visible_prices(desk)
+    assert prices and all(p <= 60000 for p in prices)
+    assert desk.locator("[data-found]").first.inner_text() == str(len(prices))
+
+
+def test_catalog_district_from_url_and_reset(desk: Page, base: str) -> None:
+    desk.goto(base + "catalog.html?d=tomuk", wait_until="networkidle")
+    districts: list[str] = desk.evaluate("() => [...document.querySelectorAll('#results .lot')].filter(c => !c.hidden).map(c => c.dataset.district)")
+    assert districts and set(districts) == {"tomuk"}
+    desk.locator('[data-district="all"]').first.click()
+    assert len(visible_prices(desk)) == len(desk.locator("#results .lot").all())
+
+
+def test_catalog_empty_state_offers_a_way_out(desk: Page, base: str) -> None:
+    desk.goto(base + "catalog.html?max=10000", wait_until="networkidle")
+    assert visible_prices(desk) == []
+    empty = desk.locator("#empty")
+    assert empty.is_visible()
+    assert empty.locator("a, button").count() >= 1, "empty state needs an action"
+
+
+def test_catalog_filters_open_and_close_on_phone(phone: Page, base: str) -> None:
+    phone.goto(base + "catalog.html", wait_until="networkidle")
+    phone.locator("[data-open-filters]").click()
+    assert phone.locator("#filters").is_visible()
+    phone.keyboard.press("Escape")
+    assert phone.locator("[data-open-filters]").get_attribute("aria-expanded") == "false"
+
+
+def test_currency_switch_changes_prices(desk: Page, base: str) -> None:
+    desk.goto(base + "catalog.html", wait_until="networkidle")
+    desk.locator('[data-cur="usd"]').first.click()
+    first: str = desk.locator("#results .lot [data-eur]").first.inner_text()
+    assert first.startswith("$"), first
+    desk.reload(wait_until="networkidle")
+    assert desk.locator("#results .lot [data-eur]").first.inner_text().startswith("$"), "currency choice not remembered"
+    desk.locator('[data-cur="eur"]').first.click()
+
+
+# ---------------------------------------------------------------- calculator
+def test_installment_calculator(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    calc = desk.locator("#calc-form")
+    calc.locator("[name=price]").fill("100000")
+    calc.evaluate("(f) => { f.elements.down.value = 30; f.elements.term.value = 24; f.dispatchEvent(new Event('input', {bubbles: true})); }")
+    monthly: str = desk.locator('[data-out="monthly"]').inner_text()
+    assert re.sub(r"\D", "", monthly) == str(round(70000 / 24))
+    href: str = desk.locator("[data-calc-send]").get_attribute("href") or ""
+    assert "wa.me/905315985770" in href
+    assert "100 000" in re.sub(r"\s", " ", unquote(href)), "the WhatsApp message should carry the price"
+
+
+# ---------------------------------------------------------------- object page
+def test_gallery_arrows_keyboard_and_counter(desk: Page, base: str) -> None:
+    desk.goto(base + CHEAP_OBJECT, wait_until="networkidle")
+    count = desk.locator("#gallery-count")
+    total: str = count.inner_text().split("/")[1].strip()
+    desk.locator('[data-gal="1"]').click()
+    assert count.inner_text().startswith("2")
+    desk.locator('[data-gal="-1"]').click()
+    desk.locator('[data-gal="-1"]').click()
+    assert count.inner_text().startswith(total), "previous from the first photo should wrap to the last"
+
+
+def test_viewing_form_opens_whatsapp_with_the_listing(phone: Page, base: str) -> None:
+    phone.context.route("**/wa.me/**", lambda route: route.fulfill(body="whatsapp stub", content_type="text/plain"))
+    phone.goto(base + CHEAP_OBJECT, wait_until="networkidle")
+    form = phone.locator("#view-form")
+    form.locator("[name=name]").fill("Ольга")
+    form.locator('input[name=ch][value="Звонок"]').check(force=True)
+    with phone.context.expect_page() as popup:
+        form.locator("button[type=submit]").click()
+    opened: str = unquote(popup.value.url)
+    assert "wa.me/905315985770" in opened, "the button must open WhatsApp"
+    assert form.locator(".form__done").is_visible(), "after the tap the form says what happened"
+    assert form.locator("[name=name]").is_visible(), "answers stay on screen"
+    href: str = unquote(form.locator("[data-wa-send]").get_attribute("href") or "")
+    assert "код 1004" in href and "Ольга" in href and "перезвоните" in href
+
+
+def test_forms_do_not_ask_for_a_phone_number(desk: Page, base: str) -> None:
+    for name in ["index.html", CHEAP_OBJECT]:
+        desk.goto(base + name, wait_until="networkidle")
+        assert desk.locator("form[data-lead] [name=phone]").count() == 0
+
+
+def test_object_page_shows_price_and_contact_without_scrolling(phone: Page, base: str) -> None:
+    phone.goto(base + CHEAP_OBJECT, wait_until="networkidle")
+    in_view: bool = phone.evaluate("""() => {
+      const price = document.querySelector('.obj-head__price [data-eur]');
+      const r = price && price.getBoundingClientRect();
+      return !!r && r.width > 0 && r.top >= 0 && r.bottom < innerHeight;
+    }""")
+    assert in_view, "price is not on the first screen of an object page"
+    assert phone.locator(".mbar a[href*='wa.me']").is_visible(), "no one-tap WhatsApp in the bottom bar"
+    assert "WhatsApp" in phone.locator(".mbar a[href*='wa.me']").inner_text(), "the WhatsApp button needs a text label"
+
+
+# ---------------------------------------------------------------- quiz
+def answer_quiz(page: Page, scope: str) -> None:
+    root = page.locator(scope)
+    for _ in range(4):
+        root.locator(".q-o").first.click()
+        page.wait_for_timeout(350)
+    root.locator(".q-o").nth(0).click()
+    root.locator("[data-next]").click()
+    page.wait_for_timeout(250)
+    root.locator(".q-o").nth(1).click()
+    page.wait_for_timeout(350)
+
+
+def test_quiz_shows_prices_without_asking_for_contacts(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("localStorage.clear()")
+    desk.reload(wait_until="networkidle")
+    answer_quiz(desk, "#quiz .quiz")
+    quiz = desk.locator("#quiz .quiz")
+    assert quiz.locator("input[name=phone]").count() == 0
+    cards = quiz.locator(".q-card")
+    n: int = cards.count()
+    assert n >= 3
+    assert all("€" in cards.nth(i).inner_text() for i in range(n)), "every pick shows its price"
+    assert str(n) in quiz.locator(".q-q").inner_text(), "the headline count matches the cards"
+    href: str = unquote(quiz.locator("[data-sent]").get_attribute("href") or "")
+    assert "Подошли объекты" in href and "wa.me/905315985770" in href
+
+
+def test_quiz_instalment_answers_get_houses_under_construction(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("""localStorage.setItem('exen-quiz-v2', JSON.stringify({i: 6, a: {goal: 'live', budget: '50000-80000', pay: 'inst', rooms: '1', want: [], when: 'q'}}))""")
+    desk.reload(wait_until="networkidle")
+    codes: list[str] = desk.evaluate("() => [...document.querySelectorAll('#quiz .q-card')].map(a => a.getAttribute('href'))")
+    lots: dict = desk.evaluate("() => Object.fromEntries(window.EXEN.lots.map(l => [l.href, l.st]))")
+    assert lots[codes[0]] == "build", "the first pick for instalments should be a house under construction"
+
+
+def test_quiz_progress_survives_reload(phone: Page, base: str) -> None:
+    phone.goto(base + "catalog.html", wait_until="networkidle")
+    phone.evaluate("localStorage.clear()")
+    phone.reload(wait_until="networkidle")
+    phone.locator(".dock [data-quiz]").click()
+    dlg = phone.locator("#quiz-dialog")
+    for _ in range(2):
+        dlg.locator(".q-o").first.click()
+        phone.wait_for_timeout(350)
+    phone.keyboard.press("Escape")
+    assert not dlg.is_visible(), "Esc should close the quiz"
+    phone.wait_for_timeout(300)  # closing also steps back in history
+    phone.reload(wait_until="networkidle")
+    phone.locator(".dock [data-quiz]").click()
+    assert "3" in dlg.locator(".q-n").inner_text(), "quiz should resume at question 3"
+
+
+def test_quiz_back_button_keeps_answers(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("localStorage.clear()")
+    desk.reload(wait_until="networkidle")
+    root = desk.locator("#quiz .quiz")
+    root.locator(".q-o").nth(2).click()
+    desk.wait_for_timeout(350)
+    root.locator("[data-back]").click()
+    assert root.locator('.q-o[aria-checked="true"]').get_attribute("data-v") == "rent"
+
+
+def test_quiz_dialog_close_button_is_labelled(phone: Page, base: str) -> None:
+    phone.goto(base + CHEAP_OBJECT, wait_until="networkidle")
+    phone.locator(".panel__quiz").click()
+    close = phone.locator("#quiz-dialog [data-quiz-close]").first
+    label: str = (close.get_attribute("aria-label") or close.inner_text()).strip()
+    assert label, "the close button needs a label"
+    close.click()
+    assert not phone.locator("#quiz-dialog").is_visible()
+
+
+def test_phone_back_button_closes_the_quiz(phone: Page, base: str) -> None:
+    phone.goto(base + "catalog.html", wait_until="networkidle")
+    phone.locator(".dock [data-quiz]").click()
+    assert phone.locator("#quiz-dialog").is_visible()
+    phone.go_back()
+    phone.wait_for_timeout(300)
+    assert not phone.locator("#quiz-dialog").is_visible()
+    assert phone.url.endswith("catalog.html"), "Back should close the quiz, not leave the page"
+
+
+def test_catalog_filters_survive_reload(desk: Page, base: str) -> None:
+    desk.goto(base + "catalog.html", wait_until="networkidle")
+    desk.locator('.districts [data-district="tece"]').click()
+    desk.locator("#filters [name=max]").select_option("80000")
+    desk.reload(wait_until="networkidle")
+    districts: list[str] = desk.evaluate("() => [...document.querySelectorAll('#results .lot')].filter(c => !c.hidden).map(c => c.dataset.district)")
+    assert districts and set(districts) == {"tece"}
+    assert all(p <= 80000 for p in visible_prices(desk))
+
+
+def test_photo_opens_full_screen_and_closes_with_escape(desk: Page, base: str) -> None:
+    desk.goto(base + CHEAP_OBJECT, wait_until="networkidle")
+    desk.locator("#gallery-main").click()
+    fig = desk.locator(".gallery__main")
+    assert "is-full" in (fig.get_attribute("class") or "")
+    desk.keyboard.press("Escape")
+    assert "is-full" not in (fig.get_attribute("class") or "")
+
+
+def test_menu_closes_with_escape(phone: Page, base: str) -> None:
+    phone.goto(base + "catalog.html", wait_until="networkidle")
+    phone.locator("[data-menu]").click()
+    assert phone.locator("#site-nav").is_visible()
+    phone.keyboard.press("Escape")
+    assert not phone.locator("#site-nav").is_visible()
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_no_placeholders_outside_the_team_block(name: str) -> None:
+    html: str = (ROOT / name).read_text(encoding="utf-8")
+    html = re.sub(r'<section class="section" id="team".*?</section>', "", html, flags=re.S)
+    assert 'class="ph"' not in html and "[" not in re.sub(r"<script.*?</script>|<[^>]+>", "", html, flags=re.S), f"{name}: a placeholder is visible"
