@@ -999,3 +999,13 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
 .panel .opt > span { white-space: nowrap; }
 .panel__quiz { background: none; border: 0; padding: 0 4px; color: var(--sea); font: inherit; font-size: var(--t-small); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .panel__quiz:hover { text-decoration: underline; }
+
+/* After the tap the note with "Открыть ещё раз" replaces the send button until an answer changes */
+.form.is-sent button[type="submit"] { display: none; }
+/* Phones: facts first, then the viewing form (the price already sits under the title) */
+@media (max-width: 1020px) {
+  #photos { order: 1; }
+  #facts { order: 2; }
+  .panel { order: 3; }
+  .obj__main > section:not(#photos):not(#facts) { order: 4; }
+}

@@ -229,7 +229,7 @@ def test_viewing_form_opens_whatsapp_with_the_listing(phone: Page, base: str) ->
     phone.goto(base + CHEAP_OBJECT, wait_until="networkidle")
     form = phone.locator("#view-form")
     form.locator("[name=name]").fill("Ольга")
-    form.locator('input[name=ch][value="Звонок"]').check(force=True)
+    form.locator('input[name=ch][value="Позвоните мне"]').check(force=True)
     with phone.context.expect_page() as popup:
         form.locator("button[type=submit]").click()
     opened: str = unquote(popup.value.url)
@@ -376,3 +376,22 @@ def test_no_placeholders_outside_the_team_block(name: str) -> None:
     html: str = (ROOT / name).read_text(encoding="utf-8")
     html = re.sub(r'<section class="section" id="team".*?</section>', "", html, flags=re.S)
     assert 'class="ph"' not in html and "[" not in re.sub(r"<script.*?</script>|<[^>]+>", "", html, flags=re.S), f"{name}: a placeholder is visible"
+
+
+def test_quiz_cash_and_ready_house_gets_only_finished_houses(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("""localStorage.setItem('exen-quiz-v2', JSON.stringify({i: 6, a: {goal: 'live', budget: '0-50000', pay: 'cash', rooms: '1', want: ['ready'], when: 'q'}}))""")
+    desk.reload(wait_until="networkidle")
+    hrefs: list[str] = desk.evaluate("() => [...document.querySelectorAll('#quiz .q-card')].map(a => a.getAttribute('href'))")
+    status: dict = desk.evaluate("() => Object.fromEntries(window.EXEN.lots.map(l => [l.href, l.st]))")
+    assert status[hrefs[0]] == "ready" and status[hrefs[1]] == "ready"
+
+
+def test_catalog_back_from_object_keeps_district(desk: Page, base: str) -> None:
+    desk.goto(base + "catalog.html?d=tece", wait_until="networkidle")
+    desk.locator("#filters [name=max]").select_option("80000")
+    expected: int = len(visible_prices(desk))
+    desk.locator("#results .lot:not([hidden]) .lot__title a").first.click()
+    desk.wait_for_load_state("networkidle")
+    desk.go_back(wait_until="networkidle")
+    assert len(visible_prices(desk)) == expected

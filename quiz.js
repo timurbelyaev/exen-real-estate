@@ -71,8 +71,8 @@
       if (inB) s += 6; else s -= Math.min(6, Math.abs(p.eur - (p.eur < lo ? lo : hi)) / 15000);
       if (a.rooms && a.rooms !== 'any') { var want = +a.rooms; s += (p.beds === want || (want >= 3 && p.beds >= 3)) ? 3 : -1; }
       if (a.pay === 'inst') s += p.st === 'build' ? 4 : -2;
-      if (a.pay === 'cash' && p.st === 'ready') s += 1;
-      if (w.indexOf('ready') >= 0) s += p.st === 'ready' ? 2 : -1;
+      if (a.pay === 'cash') s += p.st === 'ready' ? 1 : -2;
+      if (w.indexOf('ready') >= 0) s += p.st === 'ready' ? 2 : -4;
       if (w.indexOf('sea') >= 0 && p.sea <= 300) s += 2;
       if (w.indexOf('view') >= 0 && /вид/i.test(p.t)) s += 1;
       if (w.indexOf('quiet') >= 0 && /^(limonlu|ayash|tomuk)$/.test(p.d)) s += 1;
@@ -150,7 +150,7 @@
         '<span class="q-cb"><b>' + esc(p.t) + '</b><span>' + esc(p.dn) + ', ' + p.sea + NB + 'м до моря</span><em class="num">' + eur(p.eur) + '</em></span></a>';
     }).join('');
     return '<div class="q-head"><span class="q-n q-ok">' + I.check + 'Подборка готова</span></div>' +
-      '<h3 class="q-q" tabindex="-1">Подходят ' + n + ' ' + plural(n, 'квартира', 'квартиры', 'квартир') + '</h3>' +
+      '<h3 class="q-q" tabindex="-1">' + (m.exact ? 'Подходят ' + n + ' ' + plural(n, 'квартира', 'квартиры', 'квартир') : 'Ближайшие варианты: ' + n) + '</h3>' +
       (note ? '<p class="q-hint">' + esc(note) + '</p>' : '') +
       '<div class="q-cards">' + cards + '</div>' +
       '<div class="q-send"><p>Отправьте подборку менеджеру: пришлёт видео с объектов и расчёт расходов. Текст сообщения уже готов.</p>' +

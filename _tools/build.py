@@ -345,7 +345,7 @@ def lead_form(kind: str, title: str, lot: dict | None = None) -> str:
         first = opts("how", "Как смотреть", ["По видеосвязи", "Приеду в Мерсин"])
     else:
         first = opts("goal", "Для чего квартира", ["Жить", "Сдавать", "Для ВНЖ", "Пока не знаю"])
-    channels = ["WhatsApp", "Звонок"] + (["Telegram"] if TG else [])
+    channels = ["Сообщением", "Позвоните мне"] + (["В Telegram"] if TG else [])
     return f"""
       <form class="form" id="{kind}-form" data-lead="{kind}"{lot_attr} novalidate aria-label="{title}">
         {first}
@@ -691,7 +691,7 @@ def build_catalog() -> str:
   <div class="filterbar">
     <div class="wrap filterbar__row">
       <button class="btn btn--line mfilter" type="button" data-open-filters aria-expanded="false" aria-controls="filters">{icon('filter')}Фильтры <span data-active-n></span></button>
-      <form class="filters" id="filters" aria-label="Фильтры каталога" onsubmit="return false">
+      <form class="filters" id="filters" aria-label="Фильтры каталога" onsubmit="return false" autocomplete="off">
         <div class="sheet__head"><h2>Фильтры</h2><button class="iconbtn iconbtn--show" type="button" data-close-filters aria-label="Закрыть фильтры">{icon('close')}</button></div>
         <fieldset class="field sheet__districts"><legend>Район</legend><div class="optset">{sheet_d}</div></fieldset>
         <fieldset class="field field--seg"><legend>Статус дома</legend>

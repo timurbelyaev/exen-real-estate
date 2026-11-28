@@ -94,6 +94,9 @@
     const active = $("#active");
     const labels = { tece: "Тедже", davultepe: "Давултепе", tomuk: "Томюк", limonlu: "Лимонлу", ayash: "Аяш" };
     const params = new URLSearchParams(location.search);
+    // The address is the source of truth: drop whatever the browser restored on "Back"
+    form.reset();
+    $$('[name="d"]', form).forEach((i) => (i.checked = false));
     // Preselect from links on the home page
     params.getAll("d").forEach((v) => { const i = form.querySelector(`[name="d"][value="${v}"]`); if (i) i.checked = true; });
     ["st", "beds", "max", "sea", "sort", "usdmin"].forEach((k) => {
@@ -109,7 +112,7 @@
       }
       el.value = v;
     });
-    $$("[data-district]").forEach((b) => {
+    $$("button[data-district]").forEach((b) => {
       b.addEventListener("click", () => {
         const v = b.dataset.district;
         $$('[name="d"]', form).forEach((i) => { i.checked = v === "all" ? false : i.value === v ? !i.checked : i.checked; });
@@ -163,7 +166,7 @@
       if (f.sort && f.sort !== "pop") q.set("sort", f.sort);
       try { history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "")); } catch (e) { /* file:// */ }
       empty.classList.toggle("is-on", n === 0);
-      $$("[data-district]").forEach((b) => {
+      $$("button[data-district]").forEach((b) => {
         const v = b.dataset.district;
         b.setAttribute("aria-pressed", String(v === "all" ? f.d.length === 0 : f.d.includes(v)));
       });
@@ -237,6 +240,7 @@
         send.href = waHref(`Здравствуйте! Посчитал(а) рассрочку на сайте EXEN.\nОбъект: ${lotName}\nСтоимость: ${fmt(p)} €\nПервый взнос: ${share * 100}% (${fmt(down)} €)\nСрок: ${months} мес., платёж около ${fmt((p - down) / months)} € в месяц\nПришлите, пожалуйста, точный график.`);
       }
     };
+    price.addEventListener("blur", () => { if (+price.value < 10000) { price.value = 10000; run(); } });
     calc.addEventListener("input", run);
     calc.addEventListener("change", run);
     run();
@@ -291,12 +295,13 @@
       val("how") ? `Как смотреть: ${val("how")}` : "",
       val("goal") ? `Для чего: ${val("goal")}` : "",
       val("name") ? `Меня зовут ${val("name")}.` : "",
-      val("ch") === "Звонок" ? "Удобнее, если перезвоните на этот номер." : "",
+      val("ch") === "Позвоните мне" ? "Удобнее, если перезвоните на этот номер." : "",
     ].filter(Boolean);
     const href = waHref(lines.join("\n"));
     $("[data-wa-send]", f).href = href;
     window.open(href, "_blank", "noopener");
     f.classList.add("is-sent");
+    f.addEventListener("change", () => f.classList.remove("is-sent"), { once: true });
     $(".form__done", f).focus();
   }));
 
