@@ -25,10 +25,11 @@
   --pine-hover: #115C2A;
   --pine-tint: #E5F4EA;
   --pine-tint-text: #12602C;
-  /* WhatsApp actions in the logo green. White on it is 2.2:1, so text and icons are ink (8.6:1) */
-  --wa: #46C844;
-  --wa-hover: #3CB83B;
-  --wa-text: #0B1220;
+  /* WhatsApp actions: the logo green (#46C844) taken deeper and a little towards blue, so it is calm
+     on large buttons and carries white text (4.7:1) */
+  --wa: #208547;
+  --wa-hover: #196B39;
+  --wa-text: #FFFFFF;
   --error: #B42318;
 
   /* Ink zones */
@@ -686,7 +687,7 @@ html.is-locked { overflow: hidden; }
 /* ---------- v2 fixes after the first visual check ---------- */
 .nav a { white-space: nowrap; }
 .nav .nav__wa { display: none; }
-@media (max-width: 980px) { .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--ink); } .nav.is-open .nav__wa .icon { color: var(--pine); } }
+@media (max-width: 980px) { .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--wa); } }
 @media (max-width: 1180px) { .header__phone span { display: none; } }
 .panel .form__row { grid-template-columns: minmax(0, 1fr); }
 .panel .optset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -1003,3 +1004,39 @@ p, dd, li { text-wrap: pretty; }
   /* A form that already sends to WhatsApp is on screen: the button would only cover its controls */
   .fab-wa.is-away { opacity: 0; transform: scale(0.8); pointer-events: none; }
 }
+
+/* ---------- Listing cards: a white card with the photo on top and a padded body ---------- */
+.lot { background: var(--paper); border: 1px solid var(--hair); border-radius: var(--r-md); overflow: hidden; transition: box-shadow 0.2s var(--ease), border-color 0.2s var(--ease); }
+.lot:hover { box-shadow: var(--shadow-pop); border-color: transparent; }
+.lot__media { border-radius: 0; }
+.lot__body { padding: 14px 16px 16px; gap: 6px; flex: 1; align-content: start; }
+.lot__plan { justify-self: start; }
+@media (min-width: 1021px) {
+  .lot__price strong { font-size: 1.5rem; }
+  .lot__title { font-size: 1.0625rem; }
+  .lot__facts { font-size: 0.875rem; }
+  .lot__body { padding: 16px 20px 20px; }
+}
+
+/* ---------- Desktop hero: the photo fills the band and fades into ink under the text, like on phones ---------- */
+@media (min-width: 960px) {
+  .hero { min-height: clamp(560px, calc(100vh - var(--header-h) - 40px), 800px); display: flex; align-items: center; }
+  .hero__grid { display: block; width: 100%; padding-block: 72px; }
+  .hero__text { max-width: 600px; }
+  .hero__photo { position: absolute; inset: 0; height: auto; border-radius: 0; z-index: -1; background: var(--ink); }
+  .hero__photo img { object-position: 50% 62%; }
+  .hero__photo::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(11, 18, 32, 0.94) 0%, rgba(11, 18, 32, 0.86) 28%, rgba(11, 18, 32, 0.45) 50%, rgba(11, 18, 32, 0) 72%),
+      linear-gradient(0deg, rgba(11, 18, 32, 0.35) 0%, rgba(11, 18, 32, 0) 30%);
+  }
+  .hero__cap { right: 20px; bottom: 20px; }
+  .hero__lead, .hero__sub { text-shadow: 0 1px 2px rgba(11, 18, 32, 0.4); }
+}
+
+/* ---------- Big monitors: scale the whole layout instead of leaving a narrow column in the middle ---------- */
+@media (min-width: 1800px) { html { zoom: 1.1; } }
+@media (min-width: 2200px) { html { zoom: 1.25; } }
+@media (min-width: 2800px) { html { zoom: 1.5; } }
+

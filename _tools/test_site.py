@@ -591,12 +591,12 @@ def test_language_switch_stays_in_place_when_the_language_changes(browser: Brows
 
 
 
-def test_whatsapp_button_is_phone_only_in_the_logo_green(browser: Browser, base: str) -> None:
+def test_whatsapp_button_is_phone_only_and_green(browser: Browser, base: str) -> None:
     ctx, page, _ = open_page(browser, base, "catalog.html", PHONE_VP)
     fab = page.locator(".fab-wa")
     box = fab.bounding_box()
     assert box and box["width"] == box["height"] == 56, box
-    assert page.evaluate("getComputedStyle(document.querySelector('.fab-wa')).backgroundColor") == "rgb(70, 200, 68)"
+    assert page.evaluate("getComputedStyle(document.querySelector('.fab-wa')).backgroundColor") == "rgb(32, 133, 71)"
     page.locator("[data-open-filters]").click()
     assert not fab.is_visible(), "the open filter sheet keeps the corner free"
     ctx.close()
