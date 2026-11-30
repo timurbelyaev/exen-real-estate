@@ -603,3 +603,14 @@ def test_whatsapp_button_is_phone_only_and_green(browser: Browser, base: str) ->
     ctx, page, _ = open_page(browser, base, "catalog.html", DESK_VP)
     assert not page.locator(".fab-wa").is_visible()
     ctx.close()
+
+
+@pytest.mark.parametrize("size", [(412, 791), (390, 700), (360, 640)])
+def test_whole_hero_fits_the_phone_screen(browser: Browser, base: str, size: tuple[int, int]) -> None:
+    w, h = size
+    ctx, page, _ = open_page(browser, base, "index.html", {"viewport": {"width": w, "height": h}, "is_mobile": True, "has_touch": True})
+    bottom: float = page.evaluate("document.querySelector('.hero__social').getBoundingClientRect().bottom")
+    src: str = page.evaluate("document.querySelector('.hero__photo img').currentSrc")
+    ctx.close()
+    assert bottom <= h, f"social icons end at {bottom:.0f}px on a {h}px screen"
+    assert "-m-" in src, "phones get the crop without most of the sky"

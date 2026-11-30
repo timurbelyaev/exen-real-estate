@@ -90,6 +90,7 @@ DNAME: dict[str, str] = {}
 DTOWN: dict[str, str] = {}
 
 # Hero photo: aerial view of the Mersin coast with a harbour, supplied by the client (04_FRONT_IMG_1354.jpg).
+# Phones get <file>-m-*.jpg: the left part without most of the sky, so the whole first screen fits.
 # A caption is shown only when an author is set (a licence that requires credit) or the place is confirmed.
 HERO_PHOTO: dict[str, str] = {
     "file": "hero-front", "width": "1919", "height": "1018", "sizes": "800,1280,1919",
@@ -753,6 +754,7 @@ def build_index() -> str:
       </div>
       <figure class="hero__photo">
         <picture>
+          <source media="(max-width: 959px)" srcset="{asset(f"img/{hp['file']}-m-800.jpg")} 800w, {asset(f"img/{hp['file']}-m-1100.jpg")} 1100w" sizes="100vw">
           <img src="{asset(f"img/{hp['file']}-1280.jpg")}" srcset="{hero_srcset}"
                sizes="(min-width: 960px) 58vw, 100vw" width="{hp['width']}" height="{hp['height']}" fetchpriority="high" decoding="async"
                alt="{t('Побережье Мерсина с высоты: гавань, пляж и жилые кварталы у моря', 'Mersin sahili havadan: liman, plaj ve denize yakın konutlar')}">

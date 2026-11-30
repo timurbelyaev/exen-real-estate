@@ -767,10 +767,9 @@ p, dd, li { text-wrap: pretty; }
 /* =====================================================================
    v3: hero with the coast photo, ink text panel, two actions
    ===================================================================== */
-/* On phones the first screen stops short of the WhatsApp button, so the button never covers the hero actions
-   and the next section peeks out as a hint to scroll */
+/* The whole first screen fits the phone, social icons included: they sit on the left, the round WhatsApp
+   button on the right, so nothing has to be reserved for it */
 :root { --dock-h: 0px; }
-@media (max-width: 760px) { body.has-fab { --dock-h: calc(80px + env(safe-area-inset-bottom)); } }
 .hero {
   position: relative; isolation: isolate; overflow: hidden; color: var(--night-text); background: var(--ink);
   margin: 0 var(--band-inset); border-radius: 0 0 var(--r-lg) var(--r-lg);
@@ -800,15 +799,16 @@ p, dd, li { text-wrap: pretty; }
   .hero { margin: 0; min-height: calc(100svh - var(--header-h) - var(--dock-h)); display: flex; flex-direction: column; justify-content: flex-end; }
   .hero__grid { display: block; padding-block: 0 24px; }
   .hero__photo { position: absolute; inset: 0 0 auto; height: 60%; border-radius: 0; z-index: -1; }
-  .hero__photo img { object-position: 22% 100%; }
-  .hero__photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 18, 32, 0) 35%, rgba(11, 18, 32, 0.7) 75%, #0B1220 100%); }
+  .hero__photo img { object-position: 35% 50%; }
+  .hero__photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 18, 32, 0) 20%, rgba(11, 18, 32, 0.72) 60%, #0B1220 100%); }
   .hero__cap { top: 12px; bottom: auto; }
-  .hero__text { padding-top: 34svh; }
+  .hero__text { padding-top: 96px; }
+  .hero h1 { text-shadow: 0 1px 12px rgba(11, 18, 32, 0.45); }
   .hero h1 { font-size: clamp(2rem, 1.6rem + 2vw, 2.75rem); }
   .hero__actions { max-width: none; }
 }
 @media (max-width: 760px) {
-  .hero__text { padding-top: 30svh; }
+  .hero__text { padding-top: 88px; }
   .hero h1 { font-size: 2.25rem; line-height: 1.1; }
   .hero__sub { margin-top: 10px; }
   .hero__line { margin: 16px 0 14px; }
@@ -1040,3 +1040,14 @@ p, dd, li { text-wrap: pretty; }
 @media (min-width: 2200px) { html { zoom: 1.25; } }
 @media (min-width: 2800px) { html { zoom: 1.5; } }
 
+/* Short phones: tighter spacing so the first screen still ends with the social icons */
+@media (max-width: 760px) and (max-height: 720px) {
+  .hero h1 { font-size: 2rem; }
+  .hero__line { margin: 12px 0 10px; }
+  .hero__actions { margin-top: 14px; gap: 8px; }
+  .hero__actions .btn { min-height: 48px; }
+  .hero__assure { margin-top: 12px; }
+  .hero__social { margin-top: 12px; padding-top: 12px; }
+  .hero__grid { padding-block: 0 16px; }
+}
+@media (max-width: 959px) { .hero__sub, .hero__lead { text-shadow: 0 1px 6px rgba(11, 18, 32, 0.55); } }
