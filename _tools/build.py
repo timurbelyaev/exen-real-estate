@@ -256,7 +256,7 @@ def header(active: str) -> str:
     items = [
         ("catalog", "catalog.html", "Каталог"),
         ("coast", "index.html#coast", "Районы"),
-        ("calc", "index.html#calc", "Рассрочка"),
+        ("calc", "index.html#calc", "Стоимость"),
         ("steps", "index.html#steps", "Как купить"),
         ("faq", "index.html#faq", "Вопросы"),
         ("contacts", "#contacts", "Контакты"),
@@ -336,7 +336,7 @@ def footer(with_dock: str | None = "home") -> str:
       <ul>
         <li><a href="catalog.html">Каталог, {N_ALL} {objects_word(N_ALL)}</a></li>
         <li><a href="index.html#quiz" data-quiz>Подобрать квартиру</a></li>
-        <li><a href="index.html#calc">Рассрочка и расходы</a></li>
+        <li><a href="index.html#calc">Сколько стоит покупка</a></li>
         <li><a href="index.html#steps">Как купить</a></li>
         <li><a href="index.html#faq">Вопросы и ответы</a></li>
       </ul>
@@ -460,6 +460,65 @@ def team_section() -> str:
   </section>"""
 
 
+# ---------------------------------------------------------------- cost of the purchase
+def cost_lots() -> list[tuple[dict, str]]:
+    """3-4 example listings for the cost block: the cheapest, the most popular and houses under construction."""
+    picks: list[tuple[dict, str]] = [(min(LOTS, key=lambda x: x["eur"]), "самая доступная"), (min(LOTS, key=lambda x: x["pop"]), "популярная")]
+    building: list[dict] = sorted((x for x in LOTS if x["st"] == "build"), key=lambda x: x["pop"])
+    for x in building:
+        if len(picks) >= 4:
+            break
+        if all(x["code"] != y["code"] for y, _ in picks):
+            picks.append((x, "строится, рассрочка"))
+    return picks
+
+
+def cost_section() -> str:
+    picks = cost_lots()
+    default: str = next((x["code"] for x, _ in picks if x["st"] == "build"), picks[0][0]["code"])
+    chips: str = "".join(
+        f'<button class="chip costcalc__lot" type="button" data-lot="{x["code"]}" data-lot-eur="{x["eur"]}" data-lot-usd="{x["usd"]}" data-st="{x["st"]}" '
+        f'aria-pressed="{"true" if x["code"] == default else "false"}">'
+        f'<span>{x["rooms"]}, {DNAME[x["d"]]} <small>{tag}</small></span>{money_span(x["eur"], x["usd"], "num costcalc__price")}</button>'
+        for x, tag in picks
+    )
+    chips += '<button class="chip costcalc__lot" type="button" data-lot="own" aria-pressed="false"><span>Своя сумма</span></button>'
+    return f"""
+  <section class="section section--top costsec" id="calc" aria-labelledby="calc-h">
+    <div class="wrap costcalc">
+      <div class="costcalc__intro">
+        <h2 id="calc-h">Сколько стоит покупка на самом деле</h2>
+        <p class="section__note">Цена квартиры плюс налог и оформление. Без скрытых платежей.</p>
+      </div>
+      <div class="costcalc__card" id="calc-form">
+        <div class="costcalc__lots" role="group" aria-label="Квартира для расчёта">{chips}</div>
+        <label class="field costcalc__own" hidden><span>Стоимость квартиры, <span data-cur-sign>€</span></span>
+          <input class="input num" name="price" type="number" inputmode="numeric" min="10000" step="1000" value="100000">
+        </label>
+        <div class="seg costcalc__mode" role="group" aria-label="Как платить">
+          <button type="button" data-mode="cash" aria-pressed="true">Всей суммой</button>
+          <button type="button" data-mode="inst" aria-pressed="false">В рассрочку</button>
+        </div>
+        <p class="costcalc__ready" hidden>Дом сдан: покупка всей суммой.</p>
+        <dl class="receipt" aria-live="polite">
+          <div><dt>Квартира</dt><dd class="num" data-out="price">—</dd></div>
+          <div><dt>Налог на регистрацию права (tapu), 4%<small>часто делят с продавцом пополам</small></dt><dd class="num" data-out="tapu">—</dd></div>
+          <div><dt>Нотариус, перевод, оценка, страховка, 1–2%</dt><dd class="num" data-out="fees">—</dd></div>
+          <div class="receipt__total"><dt>Итого</dt><dd class="num" data-out="total">—</dd></div>
+        </dl>
+        <div class="plan" hidden>
+          <p class="plan__h">Рассрочка от застройщика, пока дом строится</p>
+          <div class="plan__bar" aria-hidden="true"><span></span><span></span></div>
+          <p class="plan__nums">Сейчас 30%: <b class="num" data-out="down">—</b> · До сдачи: <b class="num" data-out="rest">—</b></p>
+          <p class="plan__fine">Остаток частями до 36 месяцев. Точный график даёт застройщик, пришлём до брони.</p>
+        </div>
+        <a class="btn btn--wa btn--block" data-calc-send href="{WA}">{icon('wa')}Прислать расчёт в WhatsApp</a>
+        <p class="costcalc__fine">Расчёт примерный, в валюте, выбранной вверху страницы. Подключение воды и света оплачивается по счёту.</p>
+      </div>
+    </div>
+  </section>"""
+
+
 # ---------------------------------------------------------------- index.html
 def build_index() -> str:
     def cnt(pred) -> int:
@@ -491,11 +550,7 @@ def build_index() -> str:
       </div>"""
 
     cards = "".join(card(x, hidden=i >= 6) for i, x in enumerate(LOTS))
-    build_lots = sorted([x for x in LOTS if x["st"] == "build"], key=lambda x: x["eur"])
-    lot_opts = "".join(
-        f'<option value="{x["eur"]}"{" selected" if x["code"] == "1011" else ""}>{x["t"]}, {eur(x["eur"])}</option>'
-        for x in build_lots
-    )
+    cost_html: str = cost_section()
 
     services = [
         ("Подбор под цель", "Жить, сдавать или ВНЖ (вид на жительство). Присылаем 3–5 вариантов с видео и расчётом расходов."),
@@ -625,54 +680,7 @@ def build_index() -> str:
     </div>
   </section>
 
-  <section class="ink" id="calc" aria-labelledby="calc-h">
-    <div class="wrap calc">
-      <div class="calc__intro">
-        <h2 id="calc-h">Рассрочка: платёж в месяц и полная цена</h2>
-        <p>Рассрочку дают застройщики, пока дом строится. Расчёт в евро.</p>
-        <form class="calc__form" id="calc-form" onsubmit="return false">
-          <label class="field"><span>Объект</span>
-            <select class="select" name="lot"><option value="">Своя сумма</option>{lot_opts}</select>
-          </label>
-          <label class="field"><span>Стоимость квартиры, €</span>
-            <input class="input num" name="price" type="number" inputmode="numeric" min="10000" step="1000" value="120000">
-          </label>
-          <div class="calc__row">
-            <fieldset class="field"><legend>Первый взнос</legend>
-              <div class="seg">
-                <label><input type="radio" name="down" value="30" checked><span>30%</span></label>
-                <label><input type="radio" name="down" value="40"><span>40%</span></label>
-                <label><input type="radio" name="down" value="50"><span>50%</span></label>
-              </div>
-            </fieldset>
-            <fieldset class="field"><legend>Срок рассрочки</legend>
-              <div class="seg">
-                <label><input type="radio" name="term" value="12"><span>12 мес.</span></label>
-                <label><input type="radio" name="term" value="24" checked><span>24 мес.</span></label>
-                <label><input type="radio" name="term" value="36"><span>36 мес.</span></label>
-              </div>
-            </fieldset>
-          </div>
-        </form>
-      </div>
-      <div class="calc__out" aria-live="polite">
-        <div class="calc__monthly"><span>Платёж в месяц, <span data-out="months">24</span> мес.</span><strong class="num" data-out="monthly">3 500 €</strong></div>
-        <div class="paybar">
-          <div class="paybar__track"><span class="paybar__tick" style="--p:30%"></span></div>
-          <div class="paybar__legend"><span>Первый взнос <b class="num" data-out="down">36 000 €</b></span><span>Остаток до сдачи <b class="num" data-out="rest">84 000 €</b></span></div>
-        </div>
-        <dl class="costs">
-          <div><dt>Налог на регистрацию права (tapu), 4%</dt><dd class="num" data-out="tapu">4 800 €</dd></div>
-          <div><dt>Оформление: нотариус, перевод, оценка, страховка, 1–2%</dt><dd class="num" data-out="fees">1 200–2 400 €</dd></div>
-          <div class="total"><dt>Итого с расходами</dt><dd class="num" data-out="total">126 000–127 200 €</dd></div>
-        </dl>
-        <div class="calc__actions">
-          <a class="btn btn--light" data-calc-send href="{WA}">{icon('wa')}Отправить расчёт в WhatsApp</a>
-        </div>
-        <p class="calc__fine">Расчёт примерный. Налог 4% часто делят с продавцом пополам.</p>
-      </div>
-    </div>
-  </section>
+{cost_html}
 
   <section class="section" id="steps" aria-labelledby="steps-h">
     <div class="wrap">
@@ -1002,7 +1010,9 @@ def build_data() -> str:
          "beds": x["beds"], "area": x["area"], "st": x["st"], "href": x["href"], "img": x["img"], "pop": x["pop"]}
         for x in LOTS
     ]
-    cfg = {"wa": WA_NUM, "tg": TG, "phone": PHONE}
+    # EUR->USD rate behind the listing prices, for a custom amount in the cost block
+    rate: float = round(sum(x["usd"] for x in LOTS) / sum(x["eur"] for x in LOTS), 4)
+    cfg = {"wa": WA_NUM, "tg": TG, "phone": PHONE, "usd_rate": rate, "usd_rate_date": USD_RATE_DATE}
     return (
         "/* Generated by _tools/build.py from the catalog. Do not edit by hand. */\n"
         f"window.EXEN = {json.dumps({'cfg': cfg, 'lots': lots}, ensure_ascii=False)};\n"

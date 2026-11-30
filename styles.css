@@ -315,41 +315,10 @@ fieldset.field > legend { margin-bottom: 4px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs .chip { font-size: var(--t-small); }
 
-/* ---------- Ink band: installment calculator ---------- */
+/* ---------- Ink zones ---------- */
 .ink { background: var(--night); color: var(--night-text); }
 .ink a:not(.btn) { color: var(--night-sea); }
-.calc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; padding-top: var(--section); padding-bottom: var(--section); }
-.calc h2 { font-size: var(--t-h2); line-height: 1.2; }
-.calc__intro p { color: var(--night-sec); margin-top: 10px; max-width: 52ch; }
-.calc__form { margin-top: 20px; display: grid; gap: 16px; }
-.calc .field > span, .calc legend { color: var(--night-muted); }
-.calc .select, .calc .input { background-color: var(--night-2); border-color: var(--night-control); color: var(--night-text); }
-.calc .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23F3F6FA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
-.calc .select:hover, .calc .input:hover { border-color: var(--night-text); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.calc .seg { background: var(--night-2); border-color: var(--night-hair); }
-.calc .seg label span { color: var(--night-sec); }
-.calc .seg input:checked + span { background: var(--night-text); color: var(--ink); }
-.calc .seg input:focus-visible + span { outline-color: var(--night-sea); }
-.calc__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.calc__out { background: var(--night-2); border: 1px solid var(--night-hair); border-radius: var(--r-md); padding: 24px; display: grid; gap: 20px; align-content: start; }
-.calc__monthly { display: grid; gap: 4px; }
-.calc__monthly span { color: var(--night-muted); font-size: var(--t-small); }
-.calc__monthly strong { font-size: var(--t-price-xl); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; justify-self: start; padding-bottom: 6px; background: var(--shore) left bottom / 100% 2px no-repeat; }
-.paybar { display: grid; gap: 8px; }
-.paybar__track { position: relative; height: 4px; border-radius: var(--r-xs); background: var(--shore); }
-.paybar__tick { position: absolute; top: -6px; width: 2px; height: 16px; background: var(--night-text); left: var(--p, 30%); transition: left 240ms var(--ease); }
-.paybar__legend { display: flex; justify-content: space-between; gap: 12px; color: var(--night-muted); font-size: var(--t-xs); }
-.costs { display: grid; gap: 0; }
-.costs div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--night-hair); font-size: var(--t-small); }
-.costs dt { color: var(--night-sec); }
-.costs dd { margin: 0; text-align: right; font-weight: 500; }
-.costs div.total { font-size: var(--t-body); }
-.costs div.total dt { color: var(--night-text); font-weight: 500; }
-.calc__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.calc__fine { color: var(--night-muted); font-size: var(--t-xs); line-height: 1.5; }
-@media (max-width: 900px) { .calc { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
-@media (max-width: 480px) { .calc__row { grid-template-columns: 1fr; } .calc__out { padding: 16px; } .calc__actions .btn { flex: 1 1 100%; } }
 
 /* ---------- Steps ---------- */
 .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; counter-reset: step; }
@@ -879,9 +848,7 @@ p, dd, li { text-wrap: pretty; }
 .subnav ul::-webkit-scrollbar { display: none; }
 /* Enlarged system text: long words and prices wrap instead of widening the page */
 .visit figcaption { min-width: 0; max-width: 100%; }
-.visit .btn, .calc__actions .btn { white-space: normal; text-align: center; max-width: 100%; }
-.calc__monthly, .calc__monthly > span { min-width: 0; overflow-wrap: anywhere; }
-.calc__out { min-width: 0; }
+.visit .btn { white-space: normal; text-align: center; max-width: 100%; }
 /* Keep focused fields clear of the fixed bottom bars */
 html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; }
 .panel .optset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1004,3 +971,48 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
 .q-when__h small { color: var(--muted); font-weight: 400; font-size: var(--t-xs); margin-left: 4px; }
 .q-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .qdlg .q-resume { margin-right: 52px; }
+
+/* ---------- v3: what the purchase really costs (light section, receipt) ---------- */
+.costcalc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: start; }
+.costcalc__intro h2 { font-size: var(--t-h1); line-height: 1.15; }
+.costcalc__intro .section__note { font-size: var(--t-body); margin-top: 10px; }
+.costcalc__card { display: grid; gap: 16px; min-width: 0; padding: 24px; background: var(--paper); border: 1px solid var(--hair); border-radius: var(--r-lg); }
+.costcalc__lots { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
+.costcalc__lots::-webkit-scrollbar { display: none; }
+.costcalc__lot { flex: none; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 16px; border-radius: var(--r-md); scroll-snap-align: start; text-align: left; }
+.costcalc__lot small { display: block; color: var(--muted); font-size: var(--t-xs); font-weight: 400; }
+.costcalc__price { font-weight: 600; }
+.costcalc__lot[aria-pressed="true"] small { color: #C9D2DD; }
+.costcalc__mode { display: flex; }
+.costcalc__mode button { flex: 1; }
+.costcalc__mode[hidden], .costcalc__own[hidden], .costcalc__ready[hidden], .plan[hidden] { display: none; }
+.costcalc__ready { color: var(--ink-2); font-size: var(--t-small); }
+.receipt { display: grid; }
+.receipt div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--hair); font-size: var(--t-small); }
+.receipt div:first-child { border-top: 0; }
+.receipt dt { color: var(--ink-2); }
+.receipt dt small { display: block; color: var(--muted); font-size: var(--t-xs); margin-top: 2px; }
+.receipt dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+.receipt .receipt__total { border-top: 1.5px solid var(--ink); }
+.receipt .receipt__total dt, .receipt .receipt__total dd { color: var(--ink); font-size: 1.25rem; font-weight: 700; }
+.plan { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-md); background: var(--pine-tint); color: var(--pine-tint-text); font-size: var(--t-small); }
+.plan__h { font-weight: 600; }
+.plan__bar { display: flex; gap: 3px; height: 8px; }
+.plan__bar span { border-radius: 4px; }
+.plan__bar span:first-child { flex: 30; background: var(--pine); }
+.plan__bar span:last-child { flex: 70; background: rgba(23, 122, 56, 0.22); }
+.plan__nums b { color: var(--ink); font-weight: 600; }
+.plan__fine { color: var(--pine-tint-text); }
+.costcalc__fine { color: var(--muted); font-size: var(--t-xs); }
+@media (max-width: 900px) { .costcalc { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+@media (max-width: 520px) {
+  .costcalc__card { padding: 16px; }
+  .costcalc__lots { margin: 0 -16px; padding: 0 16px 2px; scroll-padding: 0 16px; }
+  .receipt .receipt__total dt, .receipt .receipt__total dd { font-size: 1.125rem; }
+  .receipt dd { white-space: normal; }
+}
+/* Enlarged system text: long button labels wrap instead of widening the page */
+.hero__actions .btn { white-space: normal; text-align: center; padding-block: 8px; }
+.costcalc__mode button { min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }
+.costcalc__card .btn, .person__wa { white-space: normal; text-align: center; }
+@media (min-width: 901px) { .costcalc__lots { flex-wrap: wrap; overflow: visible; } }

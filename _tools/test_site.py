@@ -199,17 +199,45 @@ def test_currency_switch_changes_prices(desk: Page, base: str) -> None:
     desk.locator('[data-cur="eur"]').first.click()
 
 
-# ---------------------------------------------------------------- calculator
+# ---------------------------------------------------------------- purchase cost
+def digits(text: str) -> list[int]:
+    return [int(x) for x in re.findall(r"\d+", re.sub(r"(?<=\d)[\s\u00a0\u202f](?=\d)", "", text))]
+
+
 def test_installment_calculator(desk: Page, base: str) -> None:
     desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("localStorage.removeItem('exen-cur')")
+    desk.reload(wait_until="networkidle")
     calc = desk.locator("#calc-form")
+    calc.locator('[data-lot="own"]').click()
     calc.locator("[name=price]").fill("100000")
-    calc.evaluate("(f) => { f.elements.down.value = 30; f.elements.term.value = 24; f.dispatchEvent(new Event('input', {bubbles: true})); }")
-    monthly: str = desk.locator('[data-out="monthly"]').inner_text()
-    assert re.sub(r"\D", "", monthly) == str(round(70000 / 24))
-    href: str = desk.locator("[data-calc-send]").get_attribute("href") or ""
+    assert digits(calc.locator('[data-out="tapu"]').inner_text()) == [4000]
+    assert digits(calc.locator('[data-out="total"]').inner_text()) == [105000, 106000]
+    assert not calc.locator(".plan").is_visible(), "cash mode shows no instalment plan"
+    calc.locator('[data-mode="inst"]').click()
+    assert calc.locator(".plan").is_visible()
+    assert digits(calc.locator('[data-out="down"]').inner_text()) == [30000]
+    assert digits(calc.locator('[data-out="rest"]').inner_text()) == [70000]
+    assert calc.locator(".calc__monthly, [data-out=monthly]").count() == 0, "no big monthly payment"
+    href: str = re.sub(r"\s", " ", unquote(calc.locator("[data-calc-send]").get_attribute("href") or ""))
     assert "wa.me/905315985770" in href
-    assert "100 000" in re.sub(r"\s", " ", unquote(href)), "the WhatsApp message should carry the price"
+    assert "100 000" in href and "в рассрочку" in href and "105 000–106 000" in href
+
+
+def test_cost_block_ready_house_is_cash_only_and_follows_currency(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("localStorage.removeItem('exen-cur')")
+    desk.reload(wait_until="networkidle")
+    calc = desk.locator("#calc-form")
+    ready = calc.locator('[data-lot][data-st="ready"]').first
+    ready.click()
+    assert not calc.locator(".costcalc__mode").is_visible(), "a finished house is bought outright"
+    usd: int = int(ready.get_attribute("data-lot-usd") or 0)
+    desk.locator('[data-cur="usd"]').first.click()
+    total: str = calc.locator('[data-out="total"]').inner_text()
+    assert total.startswith("$"), total
+    assert digits(total) == [round(usd * 1.05), round(usd * 1.06)]
+    desk.locator('[data-cur="eur"]').first.click()
 
 
 # ---------------------------------------------------------------- object page

@@ -1,4 +1,4 @@
-/* Site behaviour: currency, menu, catalog filters, calculator, gallery, lead forms that open WhatsApp. */
+/* Site behaviour: currency, menu, catalog filters, purchase cost, gallery, lead forms that open WhatsApp. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -19,9 +19,11 @@
   }
   $$("[data-cur]").forEach((b) =>
     b.addEventListener("click", () => {
+      if (cur === b.dataset.cur) return;
       cur = b.dataset.cur;
       try { localStorage.setItem("exen-cur", cur); } catch (e) { /* ignore */ }
       applyCur();
+      document.dispatchEvent(new CustomEvent("exen:cur", { detail: cur }));
     })
   );
   applyCur();
@@ -196,36 +198,64 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && form.classList.contains("is-open")) close(); });
   }
 
-  // Installment calculator
+  // Cost of the purchase: price + tapu 4% + fees 1-2%, in the currency chosen in the header.
   const calc = $("#calc-form");
   if (calc) {
-    const out = (k) => $(`[data-out="${k}"]`);
-    const lot = calc.elements.lot;
-    const price = calc.elements.price;
-    lot.addEventListener("change", () => { if (lot.value) price.value = lot.value; });
-    price.addEventListener("input", () => { lot.value = [...lot.options].some((o) => o.value === price.value) ? price.value : ""; });
+    const out = (k) => $(`[data-out="${k}"]`, calc);
+    const lots = $$("[data-lot]", calc);
+    const own = $(".costcalc__own", calc);
+    const price = calc.querySelector("[name=price]");
+    const modes = $$("[data-mode]", calc);
+    const modeBox = $(".costcalc__mode", calc);
+    const readyNote = $(".costcalc__ready", calc);
+    const plan = $(".plan", calc);
+    const send = $("[data-calc-send]", calc);
+    const rate = +(window.EXEN?.cfg?.usd_rate || 1.14);
+    let mode = "cash";
+    const sel = () => lots.find((b) => b.getAttribute("aria-pressed") === "true") || lots[0];
+    const m = (n) => (cur === "usd" ? "$" + fmt(n) : fmt(n) + " €");
+    const range = (a, b) => (cur === "usd" ? "$" + fmt(a) + "–" + fmt(b) : fmt(a) + "–" + fmt(b) + " €");
     const run = () => {
-      const p = Math.max(10000, +price.value || 0);
-      const share = +calc.elements.down.value / 100;
-      const months = +calc.elements.term.value;
-      const down = p * share;
-      out("down").textContent = fmt(down) + " €";
-      out("rest").textContent = fmt(p - down) + " €";
-      out("monthly").textContent = fmt((p - down) / months) + " €";
-      out("months").textContent = months;
-      out("tapu").textContent = fmt(p * 0.04) + " €";
-      out("fees").textContent = fmt(p * 0.01) + "–" + fmt(p * 0.02) + " €";
-      out("total").textContent = fmt(p * 1.05) + "–" + fmt(p * 1.06) + " €";
-      $(".paybar__tick").style.setProperty("--p", share * 100 + "%");
-      const send = $("[data-calc-send]");
-      if (send) {
-        const lotName = lot.value ? lot.options[lot.selectedIndex].text : "своя сумма";
-        send.href = waHref(`Здравствуйте! Посчитал(а) рассрочку на сайте EXEN.\nОбъект: ${lotName}\nСтоимость: ${fmt(p)} €\nПервый взнос: ${share * 100}% (${fmt(down)} €)\nСрок: ${months} мес., платёж около ${fmt((p - down) / months)} € в месяц\nПришлите, пожалуйста, точный график.`);
-      }
+      const b = sel();
+      const isOwn = b.dataset.lot === "own";
+      own.hidden = !isOwn;
+      $$("[data-cur-sign]", calc).forEach((el) => (el.textContent = cur === "usd" ? "$" : "€"));
+      const ready = !isOwn && b.dataset.st === "ready";
+      modeBox.hidden = ready;
+      readyNote.hidden = !ready;
+      if (ready) mode = "cash";
+      modes.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mode === mode)));
+      const p = isOwn ? Math.max(10000, +price.value || 0) : +(cur === "usd" ? b.dataset.lotUsd : b.dataset.lotEur);
+      out("price").textContent = m(p);
+      out("tapu").textContent = m(p * 0.04);
+      out("fees").textContent = range(p * 0.01, p * 0.02);
+      out("total").textContent = range(p * 1.05, p * 1.06);
+      plan.hidden = mode !== "inst";
+      out("down").textContent = m(p * 0.3);
+      out("rest").textContent = m(p * 0.7);
+      const lot = isOwn ? null : (window.EXEN?.lots || []).find((x) => x.code === b.dataset.lot);
+      send.href = waHref([
+        "Здравствуйте! Посчитал(а) стоимость покупки на сайте EXEN.",
+        lot ? `Объект: код ${lot.code}, ${lot.t}` : "Объект: своя сумма",
+        `Цена: ${m(p)}`,
+        mode === "inst" ? `Оплата: в рассрочку, сейчас 30% (${m(p * 0.3)}), до сдачи ${m(p * 0.7)}` : "Оплата: всей суммой",
+        `Итого с налогом и оформлением: ${range(p * 1.05, p * 1.06)}`,
+        "Пришлите, пожалуйста, точный расчёт" + (mode === "inst" ? " и график платежей." : "."),
+      ].join("\n"));
     };
+    lots.forEach((b) => b.addEventListener("click", () => {
+      lots.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      run();
+      if (b.dataset.lot === "own") price.focus();
+    }));
+    modes.forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; run(); }));
+    price.addEventListener("input", run);
     price.addEventListener("blur", () => { if (+price.value < 10000) { price.value = 10000; run(); } });
-    calc.addEventListener("input", run);
-    calc.addEventListener("change", run);
+    // A custom amount keeps its value when the currency changes: convert it at the listing rate.
+    document.addEventListener("exen:cur", (e) => {
+      if (price.value) price.value = Math.round((e.detail === "usd" ? +price.value * rate : +price.value / rate) / 1000) * 1000;
+      run();
+    });
     run();
   }
 
