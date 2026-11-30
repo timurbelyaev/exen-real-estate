@@ -43,7 +43,7 @@
   --shore: linear-gradient(90deg, #1A8FE3 0%, #1FB6FF 40%, #2DB84B 76%, #5BD63E 100%);
   --shore-v: linear-gradient(180deg, #1A8FE3 0%, #1FB6FF 40%, #2DB84B 76%, #5BD63E 100%);
 
-  --f-display: "Commissioner", "Golos Text", system-ui, sans-serif;
+  --f-display: "Literata", Georgia, serif;
   --f-text: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --t-hero: clamp(1.75rem, 1.45rem + 1.25vw, 2.5rem);
@@ -654,11 +654,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* =====================================================================
    v2 merge: the v1 look the agency liked (coast photo hero, photo
-   districts, navy bands, soft rounded shapes, Jost light headings)
+   districts, navy bands, soft rounded shapes) with Literata headings (v3)
    on top of the Shoreline information architecture, plus the quiz.
    ===================================================================== */
 :root {
-  --f-display: "Jost", "Golos Text", system-ui, sans-serif;
+  --f-display: "Literata", Georgia, serif;
   --r-sm: 10px;
   --r-md: 16px;
   --r-lg: 24px;
@@ -670,7 +670,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   --t-hero: clamp(2rem, 1.35rem + 2.6vw, 3.5rem);
   --band-inset: clamp(0px, 1vw, 16px);
 }
-h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
+h1, h2, h3, h4 { font-weight: 500; letter-spacing: -0.01em; }
 .btn { border-radius: 999px; padding: 0 22px; }
 .btn--sm { padding: 0 16px; }
 .chip, .badge, .active-chip { border-radius: 999px; }
@@ -688,7 +688,7 @@ h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
 .form.is-sent .form__done { display: grid; }
 .form.is-sent .form__done { display: block; }
 .nav__wa { display: none; }
-.station__name, .step::before { font-weight: 500; }
+.station__name, .step::before { font-weight: 500; letter-spacing: -0.01em; }
 
 /* ---------- Hero: full-bleed coast photo ---------- */
 .hero {
@@ -701,7 +701,7 @@ h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
   background: linear-gradient(180deg, rgba(8, 18, 36, 0.42) 0%, rgba(8, 18, 36, 0.5) 45%, rgba(8, 18, 36, 0.8) 100%);
 }
 .hero__in { display: grid; gap: 14px; padding-block: clamp(56px, 7vw, 112px) 28px; }
-.hero h1 { font-weight: 300; font-size: var(--t-hero); line-height: 1.06; max-width: 17ch; color: #fff; letter-spacing: -0.025em; }
+.hero h1 { font-size: var(--t-hero); line-height: 1.06; max-width: 17ch; color: #fff; letter-spacing: -0.01em; }
 .hero__lead { color: rgba(255, 255, 255, 0.9); max-width: 56ch; font-size: var(--t-lead); margin-top: 0; }
 .hero .search { margin-top: 10px; border: 0; border-radius: var(--r-lg); padding: 14px; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.6); color: var(--ink); }
 .hero__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -750,7 +750,7 @@ h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
 #lead { margin-bottom: var(--section); }
 
 .quizband { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; padding-block: var(--section); align-items: start; }
-.quizband h2, .navy .lead h2 { font-weight: 300; font-size: var(--t-h1); line-height: 1.1; }
+.quizband h2, .navy .lead h2 { font-size: var(--t-h1); line-height: 1.1; }
 .quizband__intro p { color: var(--navy-sec); margin-top: 12px; max-width: 46ch; }
 .quizband__list { margin-top: 20px; display: grid; gap: 10px; }
 .quizband__list li { display: flex; gap: 10px; font-size: var(--t-small); }
@@ -767,7 +767,7 @@ h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
 .q-ok { color: var(--pine); font-weight: 500; }
 .q-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--sub); overflow: hidden; }
 .q-bar i { display: block; height: 100%; border-radius: 2px; background: var(--shore); transition: width 240ms var(--ease); }
-.q-q { font-family: var(--f-display); font-weight: 400; font-size: 1.5rem; line-height: 1.2; outline: none; }
+.q-q { font-family: var(--f-display); font-weight: 500; font-size: 1.5rem; line-height: 1.2; outline: none; }
 .q-hint { color: var(--muted); font-size: var(--t-small); margin-top: -6px; }
 .q-opts { display: grid; gap: 10px; }
 .q-img, .q-tiles, .q-multi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -840,7 +840,7 @@ html.is-locked { overflow: hidden; }
 .visit img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .visit::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 18, 36, 0.05) 25%, rgba(8, 18, 36, 0.85) 100%); }
 .visit figcaption { padding: 24px; display: grid; gap: 8px; justify-items: start; }
-.visit h3 { font-size: 1.625rem; font-weight: 400; color: #fff; }
+.visit h3 { font-size: 1.625rem; font-weight: 500; color: #fff; }
 .visit p { color: rgba(255, 255, 255, 0.9); font-size: var(--t-small); max-width: 40ch; margin-bottom: 6px; }
 .visit :focus-visible { outline-color: #fff; }
 @media (max-width: 900px) { .svc { grid-template-columns: 1fr; gap: 24px; } .visit { min-height: 320px; } }
