@@ -55,7 +55,9 @@
   const tabs = $$("[data-tab]");
   if (tabs.length) {
     const cards = $$("#showcase .lot");
-    const rules = { all: {}, ready: { st: "ready" }, build: { st: "build" }, sea: { sea: 200 } };
+    const rules = { all: {}, ready: { st: "ready" }, build: { st: "build" }, sea: { sea: 200 }, cheap: { max: 50000 }, vnzh: { usdmin: 200000 } };
+    // District tabs are generated from the catalog as "d:<district>"
+    tabs.forEach((t) => { const k = t.dataset.tab; if (k.startsWith("d:")) rules[k] = { d: [k.slice(2)] }; });
     const show = (key) => {
       let shown = 0;
       cards.forEach((c) => {

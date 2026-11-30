@@ -70,7 +70,6 @@ DISTRICTS: list[tuple[str, str, str]] = [
 ]
 DNAME: dict[str, str] = {k: n for k, n, _ in DISTRICTS}
 DTOWN: dict[str, str] = {k: t for k, _, t in DISTRICTS}
-DPHOTO: dict[str, str] = {"davultepe": "o12_0", "tece": "o1_0", "tomuk": "o11_0", "limonlu": "o7_0", "ayash": "o5_0"}
 
 LOTS: list[dict] = [
     dict(code="1001", t="Дуплекс 4+1 с видом на море, 320 м²", d="tece", sea=150, eur=400000, usd=456120, rooms="4+1", beds=4, area=320, st="ready", pop=1),
@@ -255,7 +254,7 @@ def head(title: str, desc: str, path: str = "") -> str:
 def header(active: str) -> str:
     items = [
         ("catalog", "catalog.html", "Каталог"),
-        ("coast", "index.html#coast", "Районы"),
+        ("coast", "catalog.html#districts", "Районы"),
         ("calc", "index.html#calc", "Стоимость"),
         ("steps", "index.html#steps", "Как купить"),
         ("faq", "index.html#faq", "Вопросы"),
@@ -527,38 +526,24 @@ def build_index() -> str:
     cheapest: dict = min(LOTS, key=lambda x: x["eur"])
     hero_caption: str = f'<figcaption class="hero__cap">{HERO_PHOTO_PLACE}, фото агентства</figcaption>' if HERO_PHOTO_PLACE else ""
 
-    # Shoreline with photo stations: west on the left (map orientation), Mersin centre on the right
-    stations = ""
-    for k, n, town in reversed(DISTRICTS):
-        c, pmin, smin = district_stats(k)
-        stations += f"""
-      <a class="station" href="catalog.html?d={k}">
-        <span class="station__sea num">от {smin} м до моря</span>
-        <span class="station__dot" aria-hidden="true"></span>
-        <span class="station__body">
-          <span class="station__photo"><img src="img/{DPHOTO[k]}-800.jpg" width="800" height="600" loading="lazy" decoding="async" alt=""></span>
-          <span class="station__name">{n}</span>
-          <span class="station__meta">{town}, {c} {objects_word(c)}</span>
-          <span class="station__price num">от {eur(pmin)}</span>
-        </span>
-      </a>"""
-    stations += """
-      <div class="station station--city" aria-hidden="true">
-        <span class="station__sea coast__sea-label">Средиземное море</span>
-        <span class="station__dot"></span>
-        <span class="station__body"><span class="station__name">Мерсин, центр</span></span>
-      </div>"""
-
     cards = "".join(card(x, hidden=i >= 6) for i, x in enumerate(LOTS))
     cost_html: str = cost_section()
 
-    services = [
-        ("Подбор под цель", "Жить, сдавать или ВНЖ (вид на жительство). Присылаем 3–5 вариантов с видео и расчётом расходов."),
-        ("Показ по видео", "Вид из окна, подъезд, двор, дорога до моря. Вопросы задаёте по ходу."),
-        ("Рассрочка", "Первый взнос от 15 000 €, срок до 36 месяцев. График считаем до брони."),
-        ("Сделка под ключ", "Адвокат, договор на русском и турецком, tapu лично или по доверенности."),
+    # Showcase tabs: status, the two districts with the most listings, and the former hero presets
+    top_d: list[str] = sorted(DNAME, key=lambda k: -district_stats(k)[0])[:2]
+    tabs: list[tuple[str, str, int]] = [
+        ("all", "Все", N_ALL),
+        ("ready", "Дом сдан", cnt(lambda x: x["st"] == "ready")),
+        ("build", "Строятся", cnt(lambda x: x["st"] == "build")),
+        *[(f"d:{k}", DNAME[k], district_stats(k)[0]) for k in top_d],
+        ("cheap", "До 50 000 €", cnt(lambda x: x["eur"] <= 50000)),
+        ("vnzh", "Для ВНЖ", cnt(lambda x: x["usd"] >= 200000)),
+        ("sea", "До 200 м до моря", cnt(lambda x: x["sea"] <= 200)),
     ]
-    services_html = "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in services)
+    tabs_html: str = "".join(
+        f'<button class="chip" type="button" data-tab="{k}" aria-pressed="{"true" if k == "all" else "false"}">{t} <span class="chip__n num">{n}</span></button>'
+        for k, t, n in tabs if n
+    )
 
     steps = [
         ("Подбор", ["Удалённо", "1–2 дня"], "3–5 объектов с видео и расчётом расходов."),
@@ -621,33 +606,18 @@ def build_index() -> str:
     </div>
   </section>
 
-  <section class="coast" id="coast" aria-labelledby="coast-h">
-    <div class="wrap">
-      <div class="coast__head">
-        <h2 id="coast-h">Пять районов вдоль моря</h2>
-        <p>Нажмите на район, чтобы увидеть его квартиры.</p>
-      </div>
-      <div class="coast__map">
-{stations}
-      </div>
-    </div>
-  </section>
-
   <section class="section" aria-labelledby="show-h">
     <div class="wrap">
       <div class="section__head">
         <h2 id="show-h">Сейчас в каталоге</h2>
-        <div class="tabs" role="group" aria-label="Показать в подборке">
-          <button class="chip" type="button" data-tab="all" aria-pressed="true">Все <span class="chip__n num">{N_ALL}</span></button>
-          <button class="chip" type="button" data-tab="ready" aria-pressed="false">Дом сдан <span class="chip__n num">{cnt(lambda x: x['st'] == 'ready')}</span></button>
-          <button class="chip" type="button" data-tab="build" aria-pressed="false">Строятся <span class="chip__n num">{cnt(lambda x: x['st'] == 'build')}</span></button>
-          <button class="chip" type="button" data-tab="sea" aria-pressed="false">До 200 м до моря <span class="chip__n num">{cnt(lambda x: x['sea'] <= 200)}</span></button>
-        </div>
+        <div class="tabs" role="group" aria-label="Показать в подборке">{tabs_html}</div>
       </div>
       <div class="grid" id="showcase" data-lot-src>{cards}</div>
       <p class="section__more"><a class="btn btn--line" href="catalog.html">Весь каталог, {N_ALL} {objects_word(N_ALL)} {icon('chev', 'icon icon--sm')}</a></p>
     </div>
   </section>
+
+{team_section()}
 
   <section class="navy" id="quiz" aria-labelledby="quiz-h">
     <div class="wrap quizband">
@@ -659,16 +629,15 @@ def build_index() -> str:
     </div>
   </section>
 
-  <section class="section section--top" id="services" aria-labelledby="svc-h">
-    <div class="wrap svc">
-      <div>
-        <h2 id="svc-h">Что мы берём на себя</h2>
-        <dl class="svc__list">{services_html}</dl>
-      </div>
-      <figure class="visit">
-        <img src="img/about-800.jpg" width="800" height="533" loading="lazy" decoding="async" alt="Побережье Мерсина: жилые комплексы у самой воды">
+{cost_html}
+
+  <section class="section" id="visit" aria-labelledby="visit-h">
+    <div class="wrap">
+      <figure class="visit visit--wide">
+        <img src="img/p6-800.jpg" srcset="img/p6-800.jpg 800w, img/p6-1400.jpg 1400w" sizes="(min-width: 1280px) 1240px, 100vw"
+             width="1400" height="933" loading="lazy" decoding="async" alt="Новые жилые комплексы на побережье Мерсина, вид сверху">
         <figcaption>
-          <h3>Инвест-тур в Мерсин</h3>
+          <h2 id="visit-h">Инвест-тур в Мерсин</h2>
           <ul class="visit__list">
             <li>{icon('check', 'icon icon--sm')}Планируем поездку под ваш бюджет и цель</li>
             <li>{icon('check', 'icon icon--sm')}Показываем отобранные квартиры вживую</li>
@@ -679,8 +648,6 @@ def build_index() -> str:
       </figure>
     </div>
   </section>
-
-{cost_html}
 
   <section class="section" id="steps" aria-labelledby="steps-h">
     <div class="wrap">
@@ -693,8 +660,6 @@ def build_index() -> str:
       <ol class="steps">{steps_html}</ol>
     </div>
   </section>
-
-{team_section()}
 
   <section class="section" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
@@ -753,7 +718,7 @@ def build_catalog() -> str:
       <h1>Квартиры в Мерсине</h1>
       <p><span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span> у моря в пяти районах</p>
     </div>
-    <div class="districts" role="group" aria-label="Районы с запада на восток вдоль моря">{chips}</div>
+    <div class="districts" id="districts" role="group" aria-label="Районы с запада на восток вдоль моря">{chips}</div>
   </div>
 
   <div class="filterbar">

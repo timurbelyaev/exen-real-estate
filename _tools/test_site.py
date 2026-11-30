@@ -398,9 +398,8 @@ def test_menu_closes_with_escape(phone: Page, base: str) -> None:
 
 
 @pytest.mark.parametrize("name", PAGES)
-def test_no_placeholders_outside_the_team_block(name: str) -> None:
+def test_no_placeholders_anywhere(name: str) -> None:
     html: str = (ROOT / name).read_text(encoding="utf-8")
-    html = re.sub(r'<section class="section" id="team".*?</section>', "", html, flags=re.S)
     assert 'class="ph"' not in html and "[" not in re.sub(r"<script.*?</script>|<[^>]+>", "", html, flags=re.S), f"{name}: a placeholder is visible"
 
 
@@ -487,3 +486,25 @@ def test_quiz_timing_is_optional_on_the_send_step(desk: Page, base: str) -> None
     assert "Когда хотите купить" not in unquote(quiz.locator("[data-sent]").get_attribute("href") or "")
     quiz.locator('[data-when="month"]').click()
     assert "Когда хотите купить: В ближайший месяц" in unquote(quiz.locator("[data-sent]").get_attribute("href") or "")
+
+
+# ---------------------------------------------------------------- v3 home order
+def test_home_blocks_in_v3_order(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    order: list[str] = desk.evaluate("() => [...document.querySelectorAll('main > section')].map(s => s.id || s.className.split(' ')[0])")
+    assert order == ["hero", "section", "team", "quiz", "calc", "visit", "steps", "faq", "lead"], order
+    assert desk.locator("#coast, #services").count() == 0
+    assert desk.locator('.nav a:has-text("Районы")').get_attribute("href") == "catalog.html#districts"
+
+
+def test_showcase_district_and_budget_tabs(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    tab = desk.locator('[data-tab^="d:"]').first
+    district: str = (tab.get_attribute("data-tab") or "")[2:]
+    tab.click()
+    shown: list[str] = desk.evaluate("() => [...document.querySelectorAll('#showcase .lot')].filter(c => !c.hidden).map(c => c.dataset.district)")
+    assert shown and set(shown) == {district}
+    assert len(shown) == min(6, int(tab.locator(".chip__n").inner_text()))
+    desk.locator('[data-tab="vnzh"]').click()
+    usd: list[int] = desk.evaluate("() => [...document.querySelectorAll('#showcase .lot')].filter(c => !c.hidden).map(c => +c.dataset.usd)")
+    assert usd and all(u >= 200000 for u in usd)
