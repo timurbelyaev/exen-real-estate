@@ -25,9 +25,10 @@
   --pine-hover: #115C2A;
   --pine-tint: #E5F4EA;
   --pine-tint-text: #12602C;
-  /* WhatsApp actions: green shifted towards teal, white text 5.2:1 */
-  --wa: #0F7B6C;
-  --wa-hover: #0B6458;
+  /* WhatsApp actions in the logo green. White on it is 2.2:1, so text and icons are ink (8.6:1) */
+  --wa: #46C844;
+  --wa-hover: #3CB83B;
+  --wa-text: #0B1220;
   --error: #B42318;
 
   /* Ink zones */
@@ -131,8 +132,8 @@ button { cursor: pointer; }
 .btn--line:hover { border-color: var(--ink); color: var(--ink); }
 .btn--tg { background: var(--sea); color: #fff; }
 .btn--tg:hover { background: var(--sea-hover); color: #fff; }
-.btn--wa { background: var(--wa); color: #fff; }
-.btn--wa:hover { background: var(--wa-hover); color: #fff; }
+.btn--wa { background: var(--wa); color: var(--wa-text); }
+.btn--wa:hover { background: var(--wa-hover); color: var(--wa-text); }
 .btn--light { background: var(--night-text); color: var(--ink); }
 .btn--light:hover { background: #DCE4F0; color: var(--ink); }
 .btn--ghost-night { background: transparent; border-color: var(--night-control); color: var(--night-text); }
@@ -685,7 +686,7 @@ html.is-locked { overflow: hidden; }
 /* ---------- v2 fixes after the first visual check ---------- */
 .nav a { white-space: nowrap; }
 .nav .nav__wa { display: none; }
-@media (max-width: 980px) { .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--wa); } }
+@media (max-width: 980px) { .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--ink); } .nav.is-open .nav__wa .icon { color: var(--pine); } }
 @media (max-width: 1180px) { .header__phone span { display: none; } }
 .panel .form__row { grid-template-columns: minmax(0, 1fr); }
 .panel .optset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -981,9 +982,9 @@ p, dd, li { text-wrap: pretty; }
   .fab-wa {
     display: inline-flex; align-items: center; justify-content: center; position: fixed; z-index: 45;
     right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 999px;
-    background: var(--wa); color: #fff; box-shadow: 0 6px 18px rgba(11, 18, 32, 0.24); text-decoration: none;
+    background: var(--wa); color: var(--wa-text); box-shadow: 0 6px 18px rgba(11, 18, 32, 0.24); text-decoration: none;
   }
-  .fab-wa:hover, .fab-wa:active { background: var(--wa-hover); color: #fff; }
+  .fab-wa:hover, .fab-wa:active { background: var(--wa-hover); color: var(--wa-text); }
   .fab-wa .icon { width: 28px; height: 28px; }
   .fab-wa:focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; }
   /* Fullscreen photos and the open filter sheet need the corner */
