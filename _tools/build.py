@@ -21,20 +21,44 @@ PHONE: str = "+90 531 598 57 70"
 PHONE_HREF: str = "tel:+905315985770"
 WA_NUM: str = "905315985770"
 WA: str = f"https://wa.me/{WA_NUM}"
-# Telegram is not published yet: leave empty and every Telegram link is hidden until it is set.
+# Telegram chat for "write us" buttons and the "answer in Telegram" option. Empty: hidden everywhere.
 TG: str = ""
+# Telegram channel from the agency's previous site. Shown only as a channel link (footer, office card):
+# it is not confirmed to be a chat the agency answers in, so it does not fill TG.
+TG_CHANNEL: str = "https://t.me/kvartira_v_mersine"
 NB: str = " "
 USD_RATE_DATE: str = "29.09.2026"
-# Agency facts. Empty values are left out of the pages instead of showing a placeholder (see CHECKLIST.md).
+# Agency facts, taken from exen-realty.vercel.app and exenrealestate.com; confirm with the agency before launch.
+# Empty values are left out of the pages instead of showing a placeholder (see CHECKLIST.md).
 AGENCY: dict[str, str] = {
-    "address": "",   # office address
+    "address": "Дениз Мах., ул. Гази Паша, No:25, Мезитли",
+    "address_tr": "Deniz Mah., Gazi Paşa Cad. No:25, Mezitli / Mersin",
+    "maps": "https://www.google.com/maps/search/?api=1&query=" + quote("Deniz Mah. Gazi Paşa Cad. No:25 Mezitli Mersin"),
     "hours": "",     # e.g. "Пн–Сб, 10:00–19:00"
-    "license": "",   # Taşınmaz Ticareti Yetki Belgesi number
-    "since": "",     # year the agency started in Mersin
+    "license": "3300618",  # Taşınmaz Ticareti Yetki Belgesi, T.C. Mersin Valiliği Ticaret İl Müdürlüğü, 18.11.2022
+    "license_pdf": "docs/license.pdf",
+    "since": "2022",  # year of the licence
+    "email": "info@exengayrimenkul.com",
     "deals": "",     # closed deals
     "reviews": "",   # e.g. "4,9 из 5, 37 отзывов"
+    "reviews_url": "",  # Google Maps card of the agency
+    "office_photo": "",  # img/... of the office or its sign
     "fee": "",       # how the agency's services are paid
+    "youtube": "https://www.youtube.com/@rashid.mersin.investor",
+    "tiktok": "https://www.tiktok.com/@rashid.mersin.investor",
 }
+# People who lead a purchase. Empty fields are not shown. "wa" is a personal WhatsApp number (digits only);
+# without it the button opens the agency's WhatsApp with a greeting to the person.
+# A partner lawyer is listed only with a real name and their consent.
+TEAM: list[dict] = [
+    dict(name="Рашид Исмаилов", role="Сооснователь и директор", districts="", langs="", since="",
+         photo="img/team/rashid.webp", wa="",
+         certs=[("Сертификат MYK, уровень 5", "docs/rashid-cert.pdf")]),
+    dict(name="Седа Демир", role="Сооснователь и директор", districts="", langs="", since="",
+         photo="img/team/seda.webp", wa="",
+         certs=[("Сертификат консультанта по недвижимости", "docs/seda-cert1.pdf"),
+                ("Сертификат по строительным технологиям", "docs/seda-cert2.pdf")]),
+]
 
 # Coast order from Mersin centre westwards (schematic). Confirm with the agency.
 DISTRICTS: list[tuple[str, str, str]] = [
@@ -288,7 +312,14 @@ def footer(with_dock: str | None = "home") -> str:
         f'<li><a href="catalog.html?d={k}">{n}, {sum(1 for x in LOTS if x["d"] == k)}</a></li>' for k, n, _ in DISTRICTS
     )
     tg_li = f'<li><a href="{TG}">Telegram</a></li>' if TG else ""
-    office_li = "".join(f"<li>{v}</li>" for v in (AGENCY["address"] and f'{AGENCY["address"]}, Мерсин', AGENCY["hours"]) if v) or "<li>Мерсин, Турция</li>"
+    extra_li = "".join(
+        f'<li><a href="{h}">{t}</a></li>'
+        for h, t in ((AGENCY["email"] and f'mailto:{AGENCY["email"]}', AGENCY["email"]), (TG_CHANNEL, "Telegram-канал"),
+                     (AGENCY["youtube"], "YouTube"), (AGENCY["tiktok"], "TikTok"))
+        if h
+    )
+    address_li = f'<li><a href="{AGENCY["maps"]}">{AGENCY["address"]}, Мерсин</a></li>' if AGENCY["address"] else "<li>Мерсин, Турция</li>"
+    office_li = address_li + (f'<li>{AGENCY["hours"]}</li>' if AGENCY["hours"] else "")
     return f"""
 <footer class="footer">
   <div class="wrap footer__grid">
@@ -316,6 +347,7 @@ def footer(with_dock: str | None = "home") -> str:
         <li><a href="{PHONE_HREF}" class="num">{PHONE}</a></li>
         <li><a href="{WA}">WhatsApp</a></li>
         {tg_li}
+        {extra_li}
         {office_li}
       </ul>
     </div>
@@ -362,6 +394,70 @@ def lead_form(kind: str, title: str, lot: dict | None = None) -> str:
         <p class="form__done" role="status" tabindex="-1">Открыли WhatsApp с готовым сообщением, осталось нажать «Отправить». Не открылся? <a data-wa-send href="{WA}" target="_blank" rel="noopener">Открыть ещё раз</a></p>
         <p class="form__fine">Нет WhatsApp? Позвоните: <a href="{PHONE_HREF}" class="num">{PHONE}</a>. <a href="politika.html">Конфиденциальность</a></p>
       </form>"""
+
+
+# ---------------------------------------------------------------- team and office
+def person_card(m: dict) -> str:
+    first: str = m["name"].split()[0]
+    wa: str = f'https://wa.me/{m["wa"]}' if m["wa"] else wa_link(f"Здравствуйте, {first}!")
+    role: str = ", ".join(v for v in (m["role"], m["districts"]) if v)
+    tags: str = "".join(f'<li class="badge badge--sea">{lang.strip()}</li>' for lang in m["langs"].split(",") if lang.strip())
+    if m["since"]:
+        tags += f'<li class="badge badge--ready">В Мерсине с {m["since"]}</li>'
+    docs: str = "".join(f'<li><a href="{pdf}" target="_blank" rel="noopener">{icon("doc", "icon icon--sm")}{label}</a></li>' for label, pdf in m.get("certs", []))
+    return f"""
+        <article class="person">
+          <img class="person__photo" src="{m['photo']}" width="640" height="800" loading="lazy" decoding="async" alt="{m['name']}">
+          <div class="person__body">
+            <h3>{m['name']}</h3>
+            {f'<p class="person__role">{role}</p>' if role else ''}
+            {f'<ul class="person__tags">{tags}</ul>' if tags else ''}
+            {f'<ul class="person__docs">{docs}</ul>' if docs else ''}
+            <a class="btn btn--wa btn--block person__wa" href="{wa}">{icon('wa')}Написать в WhatsApp</a>
+          </div>
+        </article>"""
+
+
+def office_card() -> str:
+    a = AGENCY
+    stars: str = f'<a href="{a["reviews_url"]}">{a["reviews"]}</a>' if a["reviews"] and a["reviews_url"] else a["reviews"]
+    rows: list[tuple[str, str]] = [
+        ("Адрес", a["address"] and (f'<a href="{a["maps"]}">{a["address"]}, Мерсин</a>' if a["maps"] else f'{a["address"]}, Мерсин')),
+        ("Часы работы", a["hours"]),
+        ("Лицензия", a["license"] and (f'<a href="{a["license_pdf"]}" target="_blank" rel="noopener">Лицензия № {a["license"]}</a>' if a["license_pdf"] else f'Лицензия № {a["license"]}')),
+        ("В Мерсине с", a["since"]),
+        ("Закрытых сделок", a["deals"]),
+        ("Отзывы Google", stars),
+        ("Телефон и WhatsApp", f'<a href="{PHONE_HREF}" class="num">{PHONE}</a>'),
+        ("Почта", a["email"] and f'<a href="mailto:{a["email"]}">{a["email"]}</a>'),
+        ("Telegram", TG_CHANNEL and f'<a href="{TG_CHANNEL}">канал агентства</a>'),
+    ]
+    dl: str = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows if v)
+    photo: str = f'<img class="office__photo" src="{a["office_photo"]}" alt="Офис EXEN в Мерсине" loading="lazy" decoding="async">' if a["office_photo"] else ""
+    license_note: str = '<p class="office__note">Taşınmaz Ticareti Yetki Belgesi: разрешение на работу с недвижимостью, выдано Торговым управлением губернаторства Мерсина.</p>' if a["license"] else ""
+    return f"""
+      <div class="office">
+        {photo}
+        <div class="office__body">
+          <h3>Офис EXEN в Мерсине</h3>
+          <dl class="kv">{dl}</dl>
+          {license_note}
+        </div>
+      </div>"""
+
+
+def team_section() -> str:
+    people: str = "".join(person_card(m) for m in TEAM)
+    return f"""
+  <section class="section" id="team" aria-labelledby="team-h">
+    <div class="wrap">
+      <div class="section__head"><div><h2 id="team-h">Кто будет вести вашу покупку</h2><p class="section__note">Один менеджер от первого сообщения до ключей. Пишите ему напрямую.</p></div></div>
+      <div class="team">
+        <div class="team__people">{people}
+        </div>{office_card()}
+      </div>
+    </div>
+  </section>"""
 
 
 # ---------------------------------------------------------------- index.html
@@ -438,16 +534,6 @@ def build_index() -> str:
     lead_direct = f"""
           {tg_btn()}
           <a class="btn btn--ghost-night" href="{PHONE_HREF}">{icon('phone')}Позвонить</a>"""
-
-    passport_rows = [
-        ("Лицензия", AGENCY["license"] and f'Taşınmaz Ticareti Yetki Belgesi № {AGENCY["license"]}'),
-        ("Офис", AGENCY["address"] and f'{AGENCY["address"]}, Мерсин'),
-        ("Часы работы", AGENCY["hours"]),
-        ("В Мерсине с", AGENCY["since"]),
-        ("Закрытых сделок", AGENCY["deals"]),
-        ("Отзывы Google", AGENCY["reviews"]),
-    ]
-    passport = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in passport_rows if v)
 
     return f"""{head('EXEN Real Estate: квартиры у моря в Мерсине', f'Новостройки с рассрочкой и готовые квартиры в Тедже, Томюке, Аяше, Лимонлу и Давултепе. {N_ALL} объектов от {eur(MIN_EUR)}.')}
 <body class="has-dock">
@@ -528,9 +614,13 @@ def build_index() -> str:
       <figure class="visit">
         <img src="img/about-800.jpg" width="800" height="533" loading="lazy" decoding="async" alt="Побережье Мерсина: жилые комплексы у самой воды">
         <figcaption>
-          <h3>Приезжайте на просмотр</h3>
-          <p>Встретим в Мерсине и покажем несколько квартир за день.</p>
-          <a class="btn btn--light" href="{wa_link('Здравствуйте! Хочу приехать на просмотр в Мерсин.')}">{icon('wa')}Договориться в WhatsApp</a>
+          <h3>Инвест-тур в Мерсин</h3>
+          <ul class="visit__list">
+            <li>{icon('check', 'icon icon--sm')}Планируем поездку под ваш бюджет и цель</li>
+            <li>{icon('check', 'icon icon--sm')}Показываем отобранные квартиры вживую</li>
+            <li>{icon('check', 'icon icon--sm')}Консультация по районам, документам и ВНЖ</li>
+          </ul>
+          <a class="btn btn--light" href="{wa_link('Здравствуйте! Хочу приехать в инвест-тур в Мерсин. Расскажите об условиях.')}">{icon('wa')}Узнать условия в WhatsApp</a>
         </figcaption>
       </figure>
     </div>
@@ -597,26 +687,7 @@ def build_index() -> str:
     </div>
   </section>
 
-  <section class="section" id="team" aria-labelledby="trust-h">
-    <div class="wrap trust">
-      <div>
-        <div class="section__head"><div><h2 id="trust-h">Кто ведёт вашу сделку</h2><p class="section__note">Один менеджер от первого сообщения до ключей.</p></div></div>
-        <div class="people">
-          <div class="person"><div class="person__photo">[ФОТО 4:5]</div><h3><span class="ph">[ИМЯ]</span></h3><p><span class="ph">[роль, районы, языки]</span></p></div>
-          <div class="person"><div class="person__photo">[ФОТО 4:5]</div><h3><span class="ph">[ИМЯ]</span></h3><p><span class="ph">[роль, районы, языки]</span></p></div>
-          <div class="person"><div class="person__photo">[ФОТО 4:5]</div><h3><span class="ph">[ИМЯ]</span></h3><p><span class="ph">[адвокат-партнёр]</span></p></div>
-        </div>
-      </div>
-      <div class="passport">
-        <h3>Об агентстве</h3>
-        <dl class="kv">
-          {passport}
-          <div><dt>Город</dt><dd>Мерсин, Турция</dd></div>
-          <div><dt>Телефон и WhatsApp</dt><dd><a href="{PHONE_HREF}" class="num">{PHONE}</a></dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
+{team_section()}
 
   <section class="section" id="faq" aria-labelledby="faq-h">
     <div class="wrap">

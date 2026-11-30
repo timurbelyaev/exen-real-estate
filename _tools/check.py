@@ -87,6 +87,7 @@ def main(out: Path) -> None:
                     walk_quiz(page, "#quiz-dialog .quiz")
                     page.screenshot(path=str(out / "quiz_dialog_form_mob.png"))
                     page.keyboard.press("Escape")
+                    page.wait_for_timeout(400)  # closing the dialog steps back in history; let it finish before navigating
                     # Lead form: one tap builds the message and opens WhatsApp (stubbed here)
                     ctx.route("**/wa.me/**", lambda route: route.fulfill(body="stub", content_type="text/plain"))
                     page.goto(base + "obekt-2-1-v-alim-palace-50-m-do-morya-ayash.html", wait_until="networkidle")
