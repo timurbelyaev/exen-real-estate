@@ -18,9 +18,12 @@ import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 
 ROOT: Path = Path(__file__).resolve().parent.parent
-PAGES: list[str] = sorted(p.name for p in ROOT.glob("*.html"))
-OBJECTS: list[str] = [p for p in PAGES if p.startswith("obekt-")]
+# Russian pages at the root, Turkish ones in tr/
+PAGES: list[str] = sorted(p.relative_to(ROOT).as_posix() for p in [*ROOT.glob("*.html"), *ROOT.glob("tr/*.html")])
+TR_PAGES: list[str] = [p for p in PAGES if p.startswith("tr/")]
 CHEAP_OBJECT: str = "obekt-1-1-v-tomyuke-za-38-000-tomyuk.html"
+TR_CHEAP_OBJECT: str = "tr/ilan-tomuk-te-38-000-ya-1-1-tomuk.html"
+CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 PHONE_VP: dict = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2}
 DESK_VP: dict = {"viewport": {"width": 1440, "height": 900}}
 
@@ -77,7 +80,7 @@ def test_local_links_and_assets_exist(name: str) -> None:
     for ref in re.findall(r'(?:href|src)="([^"#?]+)', html):
         if re.match(r"^(https?:|mailto:|tel:|data:)", ref):
             continue
-        if not (ROOT / unquote(ref)).exists():
+        if not ((ROOT / name).parent / unquote(ref)).exists():
             missing.append(ref)
     assert not missing, f"{name}: broken local references {missing}"
 
@@ -91,7 +94,8 @@ def test_every_page_has_a_phone_link_and_one_h1(name: str) -> None:
 
 # ---------------------------------------------------------------- render checks
 @pytest.mark.parametrize("width", [360, 390, 768, 1440])
-@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT, "politika.html", "404.html"])
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT, "politika.html", "404.html",
+                                  "tr/index.html", "tr/catalog.html", TR_CHEAP_OBJECT])
 def test_no_errors_no_horizontal_scroll(browser: Browser, base: str, name: str, width: int) -> None:
     ctx, page, errors = open_page(browser, base, name, {"viewport": {"width": width, "height": 800}})
     scroll_width: int = page.evaluate("document.documentElement.scrollWidth")
@@ -100,7 +104,7 @@ def test_no_errors_no_horizontal_scroll(browser: Browser, base: str, name: str, 
     assert scroll_width <= width, f"horizontal scroll: {scroll_width}px at {width}px"
 
 
-@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT])
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT, "tr/index.html", "tr/catalog.html", TR_CHEAP_OBJECT])
 def test_large_text_does_not_break_layout(browser: Browser, base: str, name: str) -> None:
     ctx, page, _ = open_page(browser, base, name, {"viewport": {"width": 360, "height": 740}, "is_mobile": True})
     page.evaluate("document.documentElement.style.fontSize = '125%'")
@@ -116,7 +120,7 @@ TAP_TARGETS_JS = """() => {
   for (const el of els) {
     if (el.closest('[hidden], dialog:not([open]), .form__done, .sr-only')) continue;
     if (el.matches('input[type=radio], input[type=checkbox]') && el.closest('label')) continue;  // the label is the target
-    if (el.closest('p, li, dd, .form__fine, .crumbs, .foot__legal')) continue;  // inline text links
+    if (el.closest('p, li, dd, figcaption, .form__fine, .crumbs, .foot__legal')) continue;  // inline text links and photo credits
     if (el.closest('.lot__title')) continue;  // stretched link: the whole card is the target
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -127,7 +131,7 @@ TAP_TARGETS_JS = """() => {
 }"""
 
 
-@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT])
+@pytest.mark.parametrize("name", ["index.html", "catalog.html", CHEAP_OBJECT, "tr/index.html", TR_CHEAP_OBJECT])
 def test_tap_targets_are_at_least_44px_on_phone(phone: Page, base: str, name: str) -> None:
     phone.goto(base + name, wait_until="networkidle")
     small: list[str] = phone.evaluate(TAP_TARGETS_JS)
@@ -189,14 +193,48 @@ def test_catalog_filters_open_and_close_on_phone(phone: Page, base: str) -> None
     assert phone.locator("[data-open-filters]").get_attribute("aria-expanded") == "false"
 
 
-def test_currency_switch_changes_prices(desk: Page, base: str) -> None:
-    desk.goto(base + "catalog.html", wait_until="networkidle")
-    desk.locator('[data-cur="usd"]').first.click()
-    first: str = desk.locator("#results .lot [data-eur]").first.inner_text()
-    assert first.startswith("$"), first
-    desk.reload(wait_until="networkidle")
-    assert desk.locator("#results .lot [data-eur]").first.inner_text().startswith("$"), "currency choice not remembered"
-    desk.locator('[data-cur="eur"]').first.click()
+# ---------------------------------------------------------------- languages
+@pytest.mark.parametrize("vp", [DESK_VP, PHONE_VP])
+def test_language_switch_opens_the_same_page_in_turkish_and_back(browser: Browser, base: str, vp: dict) -> None:
+    ctx, page, errors = open_page(browser, base, CHEAP_OBJECT, vp)
+    assert page.locator("[data-cur]").count() == 0, "the currency switch is gone"
+    page.locator('.header .seg--lang a[hreflang="tr"]').click()
+    page.wait_for_load_state("networkidle")
+    assert page.url.endswith(TR_CHEAP_OBJECT), page.url
+    assert page.evaluate("document.documentElement.lang") == "tr"
+    assert "1004" in page.locator(".crumbs").inner_text(), "the switch keeps the same listing"
+    assert page.locator('.seg--lang a[aria-current="true"]').inner_text() == "TR"
+    page.locator('.header .seg--lang a[hreflang="ru"]').click()
+    page.wait_for_load_state("networkidle")
+    assert page.url.endswith("/" + CHEAP_OBJECT), page.url
+    ctx.close()
+    assert not errors, errors
+
+
+@pytest.mark.parametrize("name", TR_PAGES)
+def test_turkish_pages_have_no_russian_text(name: str) -> None:
+    html: str = (ROOT / name).read_text(encoding="utf-8")
+    assert '<html lang="tr">' in html
+    # The only Russian word allowed is the name of the language in the switch
+    html = html.replace('aria-label="Русский" title="Русский"', "")
+    leftovers: list[str] = sorted(set(re.findall(r"[^\s<>\"]*[А-Яа-яЁё][^\s<>\"]*", html)))
+    assert not leftovers, f"{name}: {leftovers[:10]}"
+
+
+def test_turkish_data_and_scripts_speak_turkish(desk: Page, base: str) -> None:
+    desk.goto(base + "tr/index.html", wait_until="networkidle")
+    lots: list[dict] = desk.evaluate("() => window.EXEN.lots")
+    assert all(not CYRILLIC.search(l["t"] + l["dn"]) for l in lots)
+    assert all(l["href"].startswith("ilan-") for l in lots)
+    quiz = desk.locator("#quiz .quiz")
+    assert "Soru 1 / 5" in quiz.locator(".q-n").inner_text()
+    assert not CYRILLIC.search(quiz.inner_text())
+    calc = desk.locator("#calc-form")
+    calc.locator('[data-lot="own"]').click()
+    calc.locator("[name=price]").fill("100000")
+    assert calc.locator('[data-out="total"]').inner_text().replace("\xa0", " ") == "105.000–106.000 €"
+    href: str = unquote(calc.locator("[data-calc-send]").get_attribute("href") or "")
+    assert "Merhaba" in href and not CYRILLIC.search(href)
 
 
 # ---------------------------------------------------------------- purchase cost
@@ -206,8 +244,6 @@ def digits(text: str) -> list[int]:
 
 def test_installment_calculator(desk: Page, base: str) -> None:
     desk.goto(base + "index.html", wait_until="networkidle")
-    desk.evaluate("localStorage.removeItem('exen-cur')")
-    desk.reload(wait_until="networkidle")
     calc = desk.locator("#calc-form")
     calc.locator('[data-lot="own"]').click()
     calc.locator("[name=price]").fill("100000")
@@ -224,20 +260,16 @@ def test_installment_calculator(desk: Page, base: str) -> None:
     assert "100 000" in href and "в рассрочку" in href and "105 000–106 000" in href
 
 
-def test_cost_block_ready_house_is_cash_only_and_follows_currency(desk: Page, base: str) -> None:
+def test_cost_block_ready_house_is_cash_only_in_euro(desk: Page, base: str) -> None:
     desk.goto(base + "index.html", wait_until="networkidle")
-    desk.evaluate("localStorage.removeItem('exen-cur')")
-    desk.reload(wait_until="networkidle")
     calc = desk.locator("#calc-form")
     ready = calc.locator('[data-lot][data-st="ready"]').first
     ready.click()
     assert not calc.locator(".costcalc__mode").is_visible(), "a finished house is bought outright"
-    usd: int = int(ready.get_attribute("data-lot-usd") or 0)
-    desk.locator('[data-cur="usd"]').first.click()
+    price: int = int(ready.get_attribute("data-lot-eur") or 0)
     total: str = calc.locator('[data-out="total"]').inner_text()
-    assert total.startswith("$"), total
-    assert digits(total) == [round(usd * 1.05), round(usd * 1.06)]
-    desk.locator('[data-cur="eur"]').first.click()
+    assert total.endswith("€"), total
+    assert digits(total) == [round(price * 1.05), round(price * 1.06)]
 
 
 # ---------------------------------------------------------------- object page
@@ -277,7 +309,7 @@ def test_forms_do_not_ask_for_a_phone_number(desk: Page, base: str) -> None:
 def test_object_page_shows_price_and_contact_without_scrolling(phone: Page, base: str) -> None:
     phone.goto(base + CHEAP_OBJECT, wait_until="networkidle")
     in_view: bool = phone.evaluate("""() => {
-      const price = document.querySelector('.obj-head__price [data-eur]');
+      const price = document.querySelector('.obj-head__price strong');
       const r = price && price.getBoundingClientRect();
       return !!r && r.width > 0 && r.top >= 0 && r.bottom < innerHeight;
     }""")
@@ -508,3 +540,14 @@ def test_showcase_district_and_budget_tabs(desk: Page, base: str) -> None:
     desk.locator('[data-tab="vnzh"]').click()
     usd: list[int] = desk.evaluate("() => [...document.querySelectorAll('#showcase .lot')].filter(c => !c.hidden).map(c => +c.dataset.usd)")
     assert usd and all(u >= 200000 for u in usd)
+
+
+def test_text_font_draws_turkish_letters_with_their_marks() -> None:
+    # The Fontsource latin-ext file of Golos built g-breve from the bare g, so "değil" read as "degil"
+    ttlib = pytest.importorskip("fontTools.ttLib")
+    for f in ("golos-text-latin-ext-wght-normal.woff2", "literata-latin-ext-opsz-normal.woff2"):
+        font = ttlib.TTFont(ROOT / "fonts" / "files" / f)
+        cmap: dict[int, str] = font.getBestCmap()
+        for ch in "ğĞşŞİ":
+            glyph = font["glyf"][cmap[ord(ch)]]
+            assert not glyph.isComposite() or len(glyph.components) >= 2, f"{f}: {ch} has no diacritic"

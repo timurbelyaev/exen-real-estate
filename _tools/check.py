@@ -1,4 +1,4 @@
-"""Screenshot the v2 site at desktop and phone widths, walk the quiz and a lead form, report console errors and overflow.
+"""Screenshot the site (Russian and Turkish pages) at desktop and phone widths, walk the quiz and a lead form, report console errors and overflow.
 
 Run: python _tools/check.py [out_dir]   (default: _shots next to the site)
 """
@@ -18,6 +18,9 @@ PAGES: list[tuple[str, str]] = [
     ("catalog", "catalog.html"),
     ("object", "obekt-2-1-v-alim-palace-50-m-do-morya-ayash.html"),
     ("object-noarea", "obekt-dupleks-1-1-v-tece-prime-tedzhe.html"),
+    ("tr-home", "tr/index.html"),
+    ("tr-catalog", "tr/catalog.html"),
+    ("tr-object", "tr/ilan-alim-palace-ta-2-1-denize-50-m-ayas.html"),
 ]
 VIEWPORTS: list[tuple[str, int, int]] = [("desk", 1440, 900), ("mob", 390, 844)]
 

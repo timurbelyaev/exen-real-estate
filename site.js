@@ -1,32 +1,48 @@
-/* Site behaviour: currency, menu, catalog filters, purchase cost, gallery, lead forms that open WhatsApp. */
+/* Site behaviour: menu, catalog filters, purchase cost, gallery, lead forms that open WhatsApp.
+   Texts follow <html lang>: the Russian pages live at the site root, the Turkish ones in tr/. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
+  const TR = document.documentElement.lang === "tr";
+  const NB = " ";
+  // Turkish groups thousands with a dot, Russian with a space; done by hand so every browser agrees
+  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, TR ? "." : NB);
+  const eur = (n) => fmt(n) + NB + "€";
   const waHref = (text) => `https://wa.me/${window.EXEN?.cfg?.wa || "905315985770"}?text=${encodeURIComponent(text)}`;
-  const objectsWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? "объект" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "объекта" : "объектов");
-
-  // Currency: EUR is the listing currency; USD comes from the catalog data (rate on 29.09.2026).
-  let cur = "eur";
-  try { cur = localStorage.getItem("exen-cur") || "eur"; } catch (e) { /* storage blocked */ }
-  const money = (eur, usd, suffix = "") =>
-    cur === "usd" ? "$" + fmt(usd) + suffix : fmt(eur) + " €" + suffix;
-  function applyCur() {
-    $$("[data-eur]").forEach((el) => {
-      el.textContent = money(+el.dataset.eur, +el.dataset.usd, el.dataset.suffix || "");
-    });
-    $$("[data-cur]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cur === cur)));
-  }
-  $$("[data-cur]").forEach((b) =>
-    b.addEventListener("click", () => {
-      if (cur === b.dataset.cur) return;
-      cur = b.dataset.cur;
-      try { localStorage.setItem("exen-cur", cur); } catch (e) { /* ignore */ }
-      applyCur();
-      document.dispatchEvent(new CustomEvent("exen:cur", { detail: cur }));
-    })
-  );
-  applyCur();
+  const objectsWord = (n) => (TR ? "ilan" : n % 10 === 1 && n % 100 !== 11 ? "объект" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "объекта" : "объектов");
+  const L = TR ? {
+    districts: { tece: "Tece", davultepe: "Davultepe", tomuk: "Tömük", limonlu: "Limonlu", ayash: "Ayaş" },
+    upTo: (v) => eur(v) + "’ya kadar", seaUpTo: (v) => v + NB + "m’ye kadar", seaChip: (v) => "denize " + v + NB + "m’ye kadar",
+    removeFilter: "Filtreyi kaldır", ready: "Teslim edildi", build: "İnşaat hâlinde",
+    beds: (b) => (b === "3" ? "3+ yatak odası" : b + " yatak odası"), vnzh: (v) => "oturma izni için, " + fmt(v) + NB + "$ ve üzeri", resetAll: "Tümünü sıfırla",
+    calc: (lot, p, inst, down, rest, total) => [
+      "Merhaba! EXEN sitesinde satın alma maliyetini hesapladım.",
+      lot ? `İlan: kod ${lot.code}, ${lot.t}` : "İlan: kendi tutarım",
+      `Fiyat: ${p}`,
+      inst ? `Ödeme: taksitle, şimdi %30 (${down}), teslime kadar ${rest}` : "Ödeme: peşin",
+      `Vergi ve masraflarla toplam: ${total}`,
+      inst ? "Kesin hesabı ve ödeme planını gönderebilir misiniz?" : "Kesin hesabı gönderebilir misiniz?",
+    ],
+    leadLot: (lot) => `Merhaba! Bu daireyi görmek istiyorum: kod ${lot.code}, ${lot.t}.`,
+    leadAny: "Merhaba! Mersin’de bana uygun bir daire seçebilir misiniz?",
+    how: "Nasıl görmek istiyorum", goal: "Amaç", name: (n) => `Adım ${n}.`, callMe: "Beni arayın", callBack: "Bu numaradan aranmayı tercih ederim.",
+  } : {
+    districts: { tece: "Тедже", davultepe: "Давултепе", tomuk: "Томюк", limonlu: "Лимонлу", ayash: "Аяш" },
+    upTo: (v) => "до " + eur(v), seaUpTo: (v) => "до " + v + " м", seaChip: (v) => "до " + v + " м до моря",
+    removeFilter: "Убрать фильтр", ready: "Дом сдан", build: "Строится",
+    beds: (b) => (b === "3" ? "3+ спальни" : b + (b === "1" ? " спальня" : " спальни")), vnzh: (v) => "для ВНЖ, от " + fmt(v) + " $", resetAll: "Сбросить все",
+    calc: (lot, p, inst, down, rest, total) => [
+      "Здравствуйте! Посчитал(а) стоимость покупки на сайте EXEN.",
+      lot ? `Объект: код ${lot.code}, ${lot.t}` : "Объект: своя сумма",
+      `Цена: ${p}`,
+      inst ? `Оплата: в рассрочку, сейчас 30% (${down}), до сдачи ${rest}` : "Оплата: всей суммой",
+      `Итого с налогом и оформлением: ${total}`,
+      "Пришлите, пожалуйста, точный расчёт" + (inst ? " и график платежей." : "."),
+    ],
+    leadLot: (lot) => `Здравствуйте! Хочу посмотреть квартиру: код ${lot.code}, ${lot.t}.`,
+    leadAny: "Здравствуйте! Подберите, пожалуйста, квартиру в Мерсине.",
+    how: "Как смотреть", goal: "Для чего", name: (n) => `Меня зовут ${n}.`, callMe: "Позвоните мне", callBack: "Удобнее, если перезвоните на этот номер.",
+  };
 
   // Mobile menu
   const menuBtn = $("[data-menu]");
@@ -79,7 +95,7 @@
     const insert = $(".insert", grid);
     const empty = $("#empty");
     const active = $("#active");
-    const labels = { tece: "Тедже", davultepe: "Давултепе", tomuk: "Томюк", limonlu: "Лимонлу", ayash: "Аяш" };
+    const labels = L.districts;
     const params = new URLSearchParams(location.search);
     // The address is the source of truth: drop whatever the browser restored on "Back"
     form.reset();
@@ -93,7 +109,7 @@
       if (!el) return;
       // Links from ads or the home search may carry a budget or distance that is not in the list yet.
       if (el.tagName === "SELECT" && /^\d+$/.test(v) && ![...el.options].some((o) => o.value === v)) {
-        const o = new Option(k === "max" ? "до " + fmt(v) + " €" : "до " + v + " м", v);
+        const o = new Option(k === "max" ? eur(v) : L.seaUpTo(v), v);
         const after = [...el.options].find((x) => x.value && +x.value > +v);
         el.add(o, after || null);
       }
@@ -123,7 +139,7 @@
       b.type = "button";
       b.className = "active-chip";
       b.innerHTML = `${text}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
-      b.setAttribute("aria-label", `Убрать фильтр: ${text}`);
+      b.setAttribute("aria-label", `${L.removeFilter}: ${text}`);
       b.addEventListener("click", () => { clear(); run(); });
       return b;
     };
@@ -162,16 +178,16 @@
       let count = 0;
       f.d.forEach((v) => { count++; active.appendChild(chip(labels[v], () => { form.querySelector(`[name="d"][value="${v}"]`).checked = false; })); });
       const add = (name, text) => { count++; active.appendChild(chip(text, () => { form.elements[name].value = ["max", "sea", "usdmin"].includes(name) ? "" : "any"; })); };
-      if (f.st && f.st !== "any") add("st", f.st === "ready" ? "Дом сдан" : "Строится");
-      if (f.beds && f.beds !== "any") add("beds", f.beds === "3" ? "3+ спальни" : f.beds + (f.beds === "1" ? " спальня" : " спальни"));
-      if (f.max) add("max", "до " + fmt(f.max) + " €");
-      if (f.sea) add("sea", "до " + f.sea + " м до моря");
-      if (f.usdmin) add("usdmin", "для ВНЖ, от " + fmt(f.usdmin) + " $");
+      if (f.st && f.st !== "any") add("st", f.st === "ready" ? L.ready : L.build);
+      if (f.beds && f.beds !== "any") add("beds", L.beds(f.beds));
+      if (f.max) add("max", L.upTo(f.max));
+      if (f.sea) add("sea", L.seaChip(f.sea));
+      if (f.usdmin) add("usdmin", L.vnzh(f.usdmin));
       if (count > 1) {
         const all = document.createElement("button");
         all.type = "button";
         all.className = "textlink active-reset";
-        all.textContent = "Сбросить все";
+        all.textContent = L.resetAll;
         all.addEventListener("click", resetAll);
         active.appendChild(all);
       }
@@ -200,7 +216,7 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && form.classList.contains("is-open")) close(); });
   }
 
-  // Cost of the purchase: price + tapu 4% + fees 1-2%, in the currency chosen in the header.
+  // Cost of the purchase in euro: price + tapu 4% + fees 1-2%.
   const calc = $("#calc-form");
   if (calc) {
     const out = (k) => $(`[data-out="${k}"]`, calc);
@@ -212,22 +228,20 @@
     const readyNote = $(".costcalc__ready", calc);
     const plan = $(".plan", calc);
     const send = $("[data-calc-send]", calc);
-    const rate = +(window.EXEN?.cfg?.usd_rate || 1.14);
     let mode = "cash";
     const sel = () => lots.find((b) => b.getAttribute("aria-pressed") === "true") || lots[0];
-    const m = (n) => (cur === "usd" ? "$" + fmt(n) : fmt(n) + " €");
-    const range = (a, b) => (cur === "usd" ? "$" + fmt(a) + "–" + fmt(b) : fmt(a) + "–" + fmt(b) + " €");
+    const m = eur;
+    const range = (a, b) => fmt(a) + "–" + eur(b);
     const run = () => {
       const b = sel();
       const isOwn = b.dataset.lot === "own";
       own.hidden = !isOwn;
-      $$("[data-cur-sign]", calc).forEach((el) => (el.textContent = cur === "usd" ? "$" : "€"));
       const ready = !isOwn && b.dataset.st === "ready";
       modeBox.hidden = ready;
       readyNote.hidden = !ready;
       if (ready) mode = "cash";
       modes.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mode === mode)));
-      const p = isOwn ? Math.max(10000, +price.value || 0) : +(cur === "usd" ? b.dataset.lotUsd : b.dataset.lotEur);
+      const p = isOwn ? Math.max(10000, +price.value || 0) : +b.dataset.lotEur;
       out("price").textContent = m(p);
       out("tapu").textContent = m(p * 0.04);
       out("fees").textContent = range(p * 0.01, p * 0.02);
@@ -236,14 +250,7 @@
       out("down").textContent = m(p * 0.3);
       out("rest").textContent = m(p * 0.7);
       const lot = isOwn ? null : (window.EXEN?.lots || []).find((x) => x.code === b.dataset.lot);
-      send.href = waHref([
-        "Здравствуйте! Посчитал(а) стоимость покупки на сайте EXEN.",
-        lot ? `Объект: код ${lot.code}, ${lot.t}` : "Объект: своя сумма",
-        `Цена: ${m(p)}`,
-        mode === "inst" ? `Оплата: в рассрочку, сейчас 30% (${m(p * 0.3)}), до сдачи ${m(p * 0.7)}` : "Оплата: всей суммой",
-        `Итого с налогом и оформлением: ${range(p * 1.05, p * 1.06)}`,
-        "Пришлите, пожалуйста, точный расчёт" + (mode === "inst" ? " и график платежей." : "."),
-      ].join("\n"));
+      send.href = waHref(L.calc(lot, m(p), mode === "inst", m(p * 0.3), m(p * 0.7), range(p * 1.05, p * 1.06)).join("\n"));
     };
     lots.forEach((b) => b.addEventListener("click", () => {
       lots.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -253,11 +260,6 @@
     modes.forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; run(); }));
     price.addEventListener("input", run);
     price.addEventListener("blur", () => { if (+price.value < 10000) { price.value = 10000; run(); } });
-    // A custom amount keeps its value when the currency changes: convert it at the listing rate.
-    document.addEventListener("exen:cur", (e) => {
-      if (price.value) price.value = Math.round((e.detail === "usd" ? +price.value * rate : +price.value / rate) / 1000) * 1000;
-      run();
-    });
     run();
   }
 
@@ -306,11 +308,11 @@
     const val = (k) => (f.elements[k] ? (f.elements[k].value || "").trim() : "");
     const lot = f.dataset.lot ? (window.EXEN?.lots || []).find((x) => x.code === f.dataset.lot) : null;
     const lines = [
-      lot ? `Здравствуйте! Хочу посмотреть квартиру: код ${lot.code}, ${lot.t}.` : "Здравствуйте! Подберите, пожалуйста, квартиру в Мерсине.",
-      val("how") ? `Как смотреть: ${val("how")}` : "",
-      val("goal") ? `Для чего: ${val("goal")}` : "",
-      val("name") ? `Меня зовут ${val("name")}.` : "",
-      val("ch") === "Позвоните мне" ? "Удобнее, если перезвоните на этот номер." : "",
+      lot ? L.leadLot(lot) : L.leadAny,
+      val("how") ? `${L.how}: ${val("how")}` : "",
+      val("goal") ? `${L.goal}: ${val("goal")}` : "",
+      val("name") ? L.name(val("name")) : "",
+      val("ch") === L.callMe ? L.callBack : "",
     ].filter(Boolean);
     const href = waHref(lines.join("\n"));
     $("[data-wa-send]", f).href = href;

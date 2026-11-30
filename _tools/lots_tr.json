@@ -1,0 +1,62 @@
+{
+  "1001": {
+    "t": "Deniz manzaralı 4+1 dubleks, 320 m²",
+    "desc": "14. katta iki katlı dubleks: üç banyo ve misafir WC, beş balkon, açık mutfaklı salon. Tüm mobilya ve beyaz eşyasıyla satılıyor, hemen taşınılabilir. Kumlu plaja yaklaşık 70 metre, oturma iznine uygun.",
+    "features": ["Deniz manzarası", "Mobilya ve beyaz eşya", "Havuz", "Aquapark", "Kapalı otopark"]
+  },
+  "1002": {
+    "t": "Good Life’ta 1+1, denize 30 m",
+    "desc": "7–9. katlarda deniz manzaralı daire, site neredeyse sahilde. Teslim tarihi 31.12.2026. Geniş site alanı, havuz, barbekü alanı ve jeneratör.",
+    "features": ["Deniz manzarası", "Havuz", "Barbekü alanı", "Jeneratör"]
+  },
+  "1003": {
+    "t": "Aquamarin’de deniz manzaralı 1+1",
+    "desc": "Yeni binanın 9. katında geniş balkonlu, deniz manzaralı daire. Sitede havuz, hamam, sauna ve barbekü alanı var.",
+    "features": ["Deniz manzarası", "Havuz", "Sauna ve hamam", "Barbekü alanı"]
+  },
+  "1004": {
+    "t": "Tömük’te 38.000 €’ya 1+1",
+    "desc": "Yeni binanın 4. katında 46 m² daire, denize 350 m. Mutfaklı salon, yatak odası ve balkon. Havuzlu kapalı site, yakında marketler ve pazarlar.",
+    "features": ["Havuz", "Kapalı site", "Otopark"]
+  },
+  "1005": {
+    "t": "Alim Palace’ta 2+1, denize 50 m",
+    "desc": "Ayaş’ta denize sıfır yeni sitede 90 m² daire, mobilya ve beyaz eşya hediye. Isıtmalı kapalı havuz, hamam, sauna, fitness salonu, elektrikli araç şarjı ve 7/24 güvenlik.",
+    "features": ["Deniz manzarası", "Mobilya ve beyaz eşya", "Isıtmalı kapalı havuz", "Sauna ve hamam", "7/24 güvenlik"]
+  },
+  "1006": {
+    "t": "Vera Life’ta en üst katta 2+1",
+    "desc": "İki yıllık binanın 14. ve en üst katında daire. Yeni beyaz eşyalar hediye. Havuzlu ve çocuk oyun alanlı kapalı site.",
+    "features": ["Beyaz eşya hediye", "Havuz", "Çocuk oyun alanı", "Otopark"]
+  },
+  "1007": {
+    "t": "Royalp Lemas’ta taksitli 1+1",
+    "desc": "Kapalı havuzlu, aquaparklı ve güvenlikli site, teslim Ağustos 2028. Peşinat 15.000 €, kalanı 30 ay taksitle. 60.000 €’dan başlayan 2+1’ler de var, peşin ödemede 5.000 € indirim.",
+    "features": ["Isıtmalı kapalı havuz", "Aquapark", "7/24 güvenlik", "Fitness salonu"]
+  },
+  "1008": {
+    "t": "Ceylan Plaza’da 2+1, 70 m²",
+    "desc": "Yeni binanın 7. katında aydınlık daire: ada mutfak, iki yatak odası, modern banyolar. Market, kafe ve pazarlar yakında.",
+    "features": ["Havuz", "Barbekü alanı", "Çocuk oyun alanı", "Otopark"]
+  },
+  "1009": {
+    "t": "Tece Prime’da 1+1 dubleks",
+    "desc": "Teslim edilmiş binada panoramik pencereli dubleks daire, denize 300 m. Kapalı site, havuz ve mangal alanı.",
+    "features": ["Havuz", "Barbekü alanı", "Çocuk oyun alanı", "Otopark"]
+  },
+  "1010": {
+    "t": "İmpera Starlit’te müteahhitten 1+1",
+    "desc": "Aralık 2027 teslimli yeni proje: havuz ve aquapark, fitness salonu, hamam ve sauna. Müteahhit fiyatı 65.000 €’dan başlıyor, peşin ödemede yükleniciden bir daire 55.000 €.",
+    "features": ["Aquapark", "Fitness salonu", "Sauna ve hamam", "Havuz"]
+  },
+  "1011": {
+    "t": "Marina Plus’ta 2+1, denize 100 m",
+    "desc": "MNZ Başaran’ın büyük tatil sitesi: aquapark, birkaç havuz, sauna ve hamamlar, kortlar, golf ve yoga alanları. Teslim Aralık 2029. Peşinat 30.000 €, 36 ay taksit.",
+    "features": ["Aquapark", "Havuz", "Sauna ve hamam", "Spor alanları ve kortlar", "7/24 güvenlik"]
+  },
+  "1012": {
+    "t": "Armani Silenium’da geniş teraslı 120 m²",
+    "desc": "İkinci katta büyük teraslı, mobilyalı ve beyaz eşyalı geniş daire. Yeni bina, kapalı site, havuz, açık ve kapalı otopark.",
+    "features": ["Mobilya ve beyaz eşya", "Havuz", "Kapalı otopark", "Çocuk oyun alanı"]
+  }
+}

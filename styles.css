@@ -160,7 +160,7 @@ button { cursor: pointer; }
 .badge--sea { background: var(--sea-tint); color: var(--sea-tint-text); }
 .badge--paper { background: rgba(255, 255, 255, 0.94); color: var(--ink); }
 
-/* Segmented control (currency, tabs, presets inside forms) */
+/* Segmented control (language, tabs, presets inside forms) */
 .seg { display: inline-flex; border: 1px solid var(--hair); border-radius: var(--r-sm); background: var(--paper); padding: 2px; }
 .seg button, .seg label {
   min-height: 38px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 3px; background: transparent;
@@ -190,7 +190,6 @@ button { cursor: pointer; }
 .header__phone:hover { color: var(--sea); }
 .iconbtn { display: none; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid var(--hair); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); text-decoration: none; }
 .iconbtn:hover { border-color: var(--ink); color: var(--ink); }
-.cur-note { color: var(--muted); font-size: var(--t-xs); }
 
 @media (max-width: 1100px) {
   .header__phone span { display: none; }
@@ -812,7 +811,7 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
 }
 .hero__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; padding-block: 40px; }
 .hero__text { display: grid; justify-items: start; min-width: 0; }
-.hero h1 { color: #fff; font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.5rem); line-height: 1.08; max-width: 14ch; }
+.hero h1 { color: #fff; font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.5rem); line-height: 1.08; max-width: 16ch; }
 .hero__sub { margin-top: 14px; font-size: 1.0625rem; font-weight: 500; color: var(--night-sec); }
 .hero__sub b { color: #fff; font-weight: 600; }
 .hero__line { display: block; width: 72px; height: 2px; margin: 20px 0 18px; border-radius: 1px; background: var(--shore); }
@@ -964,3 +963,15 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
   .tabs::-webkit-scrollbar { display: none; }
   .tabs .chip { flex: none; }
 }
+
+/* ---------- Language switch (replaces the currency switch) and the hero photo credit ---------- */
+.seg--lang a {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 10px;
+  border-radius: 999px; color: var(--ink-2); font-size: var(--t-small); font-weight: 600; letter-spacing: 0.02em; text-decoration: none;
+}
+.seg--lang a:hover { color: var(--ink); }
+.seg--lang a[aria-current="true"] { background: var(--ink); color: #fff; }
+.seg--lang a:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }
+.hero__cap { max-width: calc(100% - 24px); line-height: 1.4; }
+.hero__cap a { color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.45); text-underline-offset: 2px; }
+.hero__cap a:hover { text-decoration-color: #fff; }

@@ -1,17 +1,20 @@
 /* Selection quiz: five questions with a live match counter, then the matching listings and a pre-filled WhatsApp message.
+   Russian or Turkish, by <html lang>.
    Renders into every [data-quiz-root] (inline on the home page and inside the dialog).
    There is no backend yet: the request is handed to WhatsApp with a pre-filled message. */
 (function () {
   'use strict';
   var DATA = window.EXEN || { cfg: { wa: '' }, lots: [] };
   var LOTS = DATA.lots;
-  var NB = ' ';
+  var NB = '\u00a0';
+  var TR = document.documentElement.lang === 'tr';
+  // Answers are stored as codes, so a quiz started in one language continues in the other
   var KEY = 'exen-quiz-v3';
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function num(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NB); }
+  function num(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, TR ? '.' : NB); }
   function eur(n) { return num(n) + NB + '€'; }
   function plural(n, a, b, c) { var x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : (x >= 2 && x <= 4 && (y < 12 || y > 14) ? b : c); }
   function svg(d, sw) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"' + (sw ? ' style="stroke-width:' + sw + '"' : '') + '>' + d + '</svg>'; }
@@ -24,7 +27,7 @@
     call: svg('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>')
   };
 
-  var STEPS = [
+  var STEPS_RU = [
     { id: 'goal', q: 'Для чего покупаете квартиру?', opts: [
       { v: 'live', t: 'Переезжаю жить', d: 'круглый год, важны газ, школы, магазины' },
       { v: 'holiday', t: 'Отдыхать летом', d: 'поближе к морю, бассейн на территории' },
@@ -52,12 +55,72 @@
       { v: 'view', t: 'Вид на море из окна' },
       { v: 'city', t: 'Ближе к центру Мерсина' }] }
   ];
+  var STEPS_TR = [
+    { id: 'goal', q: 'Daireyi ne için alıyorsunuz?', opts: [
+      { v: 'live', t: 'Taşınıp yaşayacağım', d: 'yıl boyu; doğalgaz, okul ve market önemli' },
+      { v: 'holiday', t: 'Yazın tatil için', d: 'denize yakın, sitede havuz olsun' },
+      { v: 'rent', t: 'Kiraya vermek için', d: 'talebin yüksek olduğu yerleri gösteririz' },
+      { v: 'vnzh', t: 'Oturma izni için', d: 'değerlemesi 200.000 $ ve üzeri daire' }] },
+    { id: 'budget', q: 'Bütçeniz ne kadar?', hint: 'Peşinat değil, dairenin toplam fiyatı.', opts: [
+      { v: '0-50000', t: '50.000 €’ya kadar', d: 'Tömük ve Limonlu’da 1+1' },
+      { v: '50000-80000', t: '50.000 – 80.000 €', d: 'Tece’de 1+1 ve 2+1, yeni projeler' },
+      { v: '80000-150000', t: '80.000 – 150.000 €', d: 'denize yakın 2+1, havuzlu siteler' },
+      { v: '150000-', t: '150.000 €’dan fazla', d: 'denize sıfır, dubleksler; 200.000 $ üzeri oturma iznine uygun' }] },
+    { id: 'pay', q: 'Nasıl ödemeyi düşünüyorsunuz?', opts: [
+      { v: 'cash', t: 'Peşin', d: 'hazır daireler uygun, pazarlık payı olur' },
+      { v: 'inst', t: 'Müteahhitten taksitle', d: '15.000 €’dan başlayan peşinat, kalanı 36 aya kadar taksit' },
+      { v: 'unsure', t: 'Henüz karar vermedim', d: 'iki seçeneği gösterip toplam fiyatı karşılaştırırız' }] },
+    { id: 'rooms', q: 'Kaç yatak odası gerekiyor?', hint: '«1+1»: bir yatak odası ve mutfaklı salon.', opts: [
+      { v: '1', t: '1+1', d: '45–55 m²' },
+      { v: '2', t: '2+1', d: '60–90 m²' },
+      { v: '3', t: '3+1 ve üzeri', d: '110 m² ve üzeri' },
+      { v: 'any', t: 'Fark etmez', d: 'bütçeye göre bakarız' }] },
+    { id: 'want', q: 'Sizin için ne önemli?', multi: true, opts: [
+      { v: 'sea', t: 'Denize yürüme mesafesi, 300 m’ye kadar' },
+      { v: 'ready', t: 'Bina teslim edilmiş, hemen taşınılabilir' },
+      { v: 'pool', t: 'Havuz ve kapalı site' },
+      { v: 'quiet', t: 'Sakin, kalabalık sahil yolundan uzak' },
+      { v: 'view', t: 'Pencereden deniz manzarası' },
+      { v: 'city', t: 'Mersin merkezine yakın' }] }
+  ];
+  var STEPS = TR ? STEPS_TR : STEPS_RU;
   // Timing does not change the picks, so it is an optional detail on the send step, not a question.
-  var WHEN = { id: 'when', q: 'Когда хотите купить?', opts: [
+  var WHEN = TR ? { id: 'when', q: 'Ne zaman almak istiyorsunuz?', opts: [
+    { v: 'month', t: 'Önümüzdeki ay içinde' },
+    { v: 'q', t: '1–3 ay içinde' },
+    { v: 'half', t: '6 ay veya daha sonra' },
+    { v: 'look', t: 'Henüz piyasayı inceliyorum' }] } : { id: 'when', q: 'Когда хотите купить?', opts: [
     { v: 'month', t: 'В ближайший месяц' },
     { v: 'q', t: 'Через 1–3 месяца' },
     { v: 'half', t: 'Через полгода и позже' },
     { v: 'look', t: 'Пока изучаю рынок' }] };
+  var T = TR ? {
+    noExact: 'Tam eşleşme yok, en yakınlarını göstereceğiz',
+    fit: function (n, all) { return 'Uygun ilan: <b class="num">' + n + ' / ' + all + '</b>'; },
+    next: 'İleri', skip: 'Seçmeden ileri', back: 'Geri', time: function (n) { return n + ' soru, yaklaşık bir dakika'; },
+    stopped: function (i) { return i + '. soruda kaldınız'; }, resume: 'Devam et', restart: 'Baştan başla',
+    qn: function (i, n) { return 'Soru ' + i + ' / ' + n; }, one: 'Tek bir seçenek seçin', many: 'Birden fazla seçebilirsiniz',
+    msg: function (sum, picks) { return 'Merhaba! EXEN sitesinde daire seçimini tamamladım.\n' + sum + '\nUygun ilanlar: ' + picks + '\nVideo ve masraf hesabı gönderebilir misiniz?'; },
+    vnzh: 'Oturma izni için daire 200.000 $ ve üzeri olmalı. Bütçenizde böyle daire yok, en yakınlarını gösteriyoruz.',
+    none: 'Tam eşleşme yok, en yakın seçenekleri gösteriyoruz. Danışmanımız sitede olmayan projeleri de gönderecek.',
+    toSea: function (m) { return 'denize ' + m + NB + 'm'; }, ready: 'Seçim hazır',
+    head: function (exact, n) { return exact ? 'Size uygun ' + n + ' daire' : 'En yakın seçenekler: ' + n; },
+    send: 'Seçimi danışmana gönderin: dairelerden video ve masraf hesabı gönderir. Mesaj metni hazır.',
+    optional: 'isteğe bağlı', wa: 'WhatsApp’tan gönder', call: 'Arayın', edit: 'Cevapları değiştir', all: 'Tüm ilanlar'
+  } : {
+    noExact: 'Точных совпадений нет, покажем ближайшие',
+    fit: function (n, all) { return (n === 1 ? 'Подходит' : 'Подходят') + ' <b class="num">' + n + ' из ' + all + '</b>'; },
+    next: 'Дальше', skip: 'Дальше без выбора', back: 'Назад', time: function (n) { return n + ' вопросов, около минуты'; },
+    stopped: function (i) { return 'Вы остановились на вопросе ' + i; }, resume: 'Продолжить', restart: 'Начать заново',
+    qn: function (i, n) { return 'Вопрос ' + i + ' из ' + n; }, one: 'Выберите один вариант', many: 'Можно выбрать несколько',
+    msg: function (sum, picks) { return 'Здравствуйте! Прошёл подбор на сайте EXEN.\n' + sum + '\nПодошли объекты: ' + picks + '\nПришлите, пожалуйста, видео и расчёт расходов.'; },
+    vnzh: 'Для ВНЖ квартира должна стоить от 200 000 $. В вашем бюджете таких нет, показываем ближайшие.',
+    none: 'Точных совпадений нет, показываем самые близкие. Менеджер пришлёт и проекты, которых нет на сайте.',
+    toSea: function (m) { return m + NB + 'м до моря'; }, ready: 'Подборка готова',
+    head: function (exact, n) { return exact ? 'Подходят ' + n + ' ' + plural(n, 'квартира', 'квартиры', 'квартир') : 'Ближайшие варианты: ' + n; },
+    send: 'Отправьте подборку менеджеру: пришлёт видео с объектов и расчёт расходов. Текст сообщения уже готов.',
+    optional: 'необязательно', wa: 'Отправить в WhatsApp', call: 'Позвонить', edit: 'Изменить ответы', all: 'Весь каталог'
+  };
   var ALL_Q = STEPS.concat([WHEN]);
   var LABEL = {};
   ALL_Q.forEach(function (s) { LABEL[s.id] = {}; s.opts.forEach(function (o) { LABEL[s.id][o.v] = o.t; }); });
@@ -90,7 +153,7 @@
       if (a.pay === 'cash') s += p.st === 'ready' ? 1 : -2;
       if (w.indexOf('ready') >= 0) s += p.st === 'ready' ? 2 : -4;
       if (w.indexOf('sea') >= 0 && p.sea <= 300) s += 2;
-      if (w.indexOf('view') >= 0 && /вид/i.test(p.t)) s += 1;
+      if (w.indexOf('view') >= 0 && p.view) s += 1;
       if (w.indexOf('quiet') >= 0 && /^(limonlu|ayash|tomuk)$/.test(p.d)) s += 1;
       if (w.indexOf('city') >= 0 && /^(davultepe|tece)$/.test(p.d)) s += 1;
       if (a.goal === 'vnzh') s += p.usd >= 200000 ? 3 : -2;
@@ -124,8 +187,8 @@
   };
   Quiz.prototype.countLine = function () {
     var n = fitCount(this.st.a);
-    if (!n) return 'Точных совпадений нет, покажем ближайшие';
-    return (n === 1 ? 'Подходит' : 'Подходят') + ' <b class="num">' + n + ' из ' + LOTS.length + '</b>';
+    if (!n) return T.noExact;
+    return T.fit(n, LOTS.length);
   };
   Quiz.prototype.updateCount = function () { var c = $('.q-count', this.root); if (c) c.innerHTML = this.countLine(); };
   Quiz.prototype.render = function (focus) {
@@ -143,50 +206,48 @@
         (multi ? '<i class="q-box">' + I.check + '</i>' : '<i class="q-dot"></i>') +
         '<span class="q-txt"><span class="q-ot">' + esc(o.t) + '</span>' + (o.d ? '<span class="q-od">' + esc(o.d) + '</span>' : '') + '</span></button>';
     }).join('');
-    var next = multi ? '<button type="button" class="btn btn--ink" data-next>' + ((a || []).length ? 'Дальше' : 'Дальше без выбора') + I.arr + '</button>'
-      : (a ? '<button type="button" class="btn btn--line" data-next>Дальше' + I.arr + '</button>' : '');
-    var resume = this.resume ? '<div class="q-resume"><span>Вы остановились на вопросе ' + (i + 1) + '</span>' +
-      '<span class="q-resume__acts"><button type="button" class="q-link" data-resume>Продолжить</button><span aria-hidden="true">·</span>' +
-      '<button type="button" class="q-link" data-restart>Начать заново</button></span></div>' : '';
-    return resume + this.head(i + 1, 'Вопрос ' + (i + 1) + ' из ' + STEPS.length) +
+    var next = multi ? '<button type="button" class="btn btn--ink" data-next>' + ((a || []).length ? T.next : T.skip) + I.arr + '</button>'
+      : (a ? '<button type="button" class="btn btn--line" data-next>' + T.next + I.arr + '</button>' : '');
+    var resume = this.resume ? '<div class="q-resume"><span>' + T.stopped(i + 1) + '</span>' +
+      '<span class="q-resume__acts"><button type="button" class="q-link" data-resume>' + T.resume + '</button><span aria-hidden="true">·</span>' +
+      '<button type="button" class="q-link" data-restart>' + T.restart + '</button></span></div>' : '';
+    return resume + this.head(i + 1, T.qn(i + 1, STEPS.length)) +
       '<h3 class="q-q">' + esc(s.q) + '</h3>' +
-      '<p class="q-how">' + (multi ? 'Можно выбрать несколько' : 'Выберите один вариант') + (s.hint ? '. ' + esc(s.hint) : '') + '</p>' +
+      '<p class="q-how">' + (multi ? T.many : T.one) + (s.hint ? '. ' + esc(s.hint) : '') + '</p>' +
       '<div class="q-opts" role="' + (multi ? 'group' : 'radiogroup') + '" aria-label="' + esc(s.q) + '">' + opts + '</div>' +
-      '<div class="q-nav">' + (i > 0 ? '<button type="button" class="q-back" data-back>' + I.back + 'Назад</button>' : '<span class="q-time">' + STEPS.length + ' вопросов, около минуты</span>') + next + '</div>' +
+      '<div class="q-nav">' + (i > 0 ? '<button type="button" class="q-back" data-back>' + I.back + T.back + '</button>' : '<span class="q-time">' + T.time(STEPS.length) + '</span>') + next + '</div>' +
       '<p class="q-count" aria-live="polite">' + this.countLine() + '</p>';
   };
   // The answers reach the manager through WhatsApp, which already carries the visitor's number,
   // so the picks are shown right away instead of being locked behind a contact form.
   Quiz.prototype.message = function (m) {
-    return 'Здравствуйте! Прошёл подбор на сайте EXEN.\n' + summary(this.st.a) +
-      '\nПодошли объекты: ' + m.top.map(function (p) { return p.code + ' (' + eur(p.eur) + ')'; }).join(', ') +
-      '\nПришлите, пожалуйста, видео и расчёт расходов.';
+    return T.msg(summary(this.st.a), m.top.map(function (p) { return p.code + ' (' + eur(p.eur) + ')'; }).join(', '));
   };
   Quiz.prototype.note = function (m) {
     var a = this.st.a, hi = String(a.budget || '').split('-')[1];
-    if (a.goal === 'vnzh' && hi && +hi < 180000) return 'Для ВНЖ квартира должна стоить от 200 000 $. В вашем бюджете таких нет, показываем ближайшие.';
-    if (!m.exact) return 'Точных совпадений нет, показываем самые близкие. Менеджер пришлёт и проекты, которых нет на сайте.';
+    if (a.goal === 'vnzh' && hi && +hi < 180000) return T.vnzh;
+    if (!m.exact) return T.none;
     return '';
   };
   Quiz.prototype.doneView = function () {
     var a = this.st.a, m = match(a), n = m.top.length, note = this.note(m);
     var cards = m.top.map(function (p) {
-      return '<a class="q-card" href="' + p.href + '"><img src="img/' + p.img + '" alt="" loading="lazy" decoding="async" width="800" height="600">' +
-        '<span class="q-cb"><b>' + esc(p.t) + '</b><span>' + esc(p.dn) + ', ' + p.sea + NB + 'м до моря</span><em class="num">' + eur(p.eur) + '</em></span></a>';
+      return '<a class="q-card" href="' + p.href + '"><img src="' + p.img + '" alt="" loading="lazy" decoding="async" width="800" height="600">' +
+        '<span class="q-cb"><b>' + esc(p.t) + '</b><span>' + esc(p.dn) + ', ' + T.toSea(p.sea) + '</span><em class="num">' + eur(p.eur) + '</em></span></a>';
     }).join('');
     var when = WHEN.opts.map(function (o) {
       return '<button type="button" class="chip" data-when="' + o.v + '" aria-pressed="' + (a.when === o.v) + '">' + esc(o.t) + '</button>';
     }).join('');
-    return '<div class="q-head"><span class="q-n q-ok">' + I.check + 'Подборка готова</span></div>' +
-      '<h3 class="q-q" tabindex="-1">' + (m.exact ? 'Подходят ' + n + ' ' + plural(n, 'квартира', 'квартиры', 'квартир') : 'Ближайшие варианты: ' + n) + '</h3>' +
+    return '<div class="q-head"><span class="q-n q-ok">' + I.check + T.ready + '</span></div>' +
+      '<h3 class="q-q" tabindex="-1">' + T.head(m.exact, n) + '</h3>' +
       (note ? '<p class="q-hint">' + esc(note) + '</p>' : '') +
       '<div class="q-cards">' + cards + '</div>' +
-      '<div class="q-send"><p>Отправьте подборку менеджеру: пришлёт видео с объектов и расчёт расходов. Текст сообщения уже готов.</p>' +
-      '<div class="q-when" role="group" aria-label="' + WHEN.q + '"><span class="q-when__h">' + WHEN.q + ' <small>необязательно</small></span>' +
+      '<div class="q-send"><p>' + T.send + '</p>' +
+      '<div class="q-when" role="group" aria-label="' + WHEN.q + '"><span class="q-when__h">' + WHEN.q + ' <small>' + T.optional + '</small></span>' +
       '<div class="q-chips">' + when + '</div></div>' +
-      '<a class="btn btn--wa btn--block" href="' + waHref(this.message(m)) + '" target="_blank" rel="noopener" data-sent>' + I.wa + 'Отправить в WhatsApp</a>' +
-      '<a class="btn btn--line btn--block" href="tel:+' + DATA.cfg.wa + '">' + I.call + 'Позвонить</a></div>' +
-      '<div class="q-nav"><button type="button" class="q-back" data-back>' + I.back + 'Изменить ответы</button><a class="btn btn--line" href="catalog.html">Весь каталог' + I.arr + '</a></div>';
+      '<a class="btn btn--wa btn--block" href="' + waHref(this.message(m)) + '" target="_blank" rel="noopener" data-sent>' + I.wa + T.wa + '</a>' +
+      '<a class="btn btn--line btn--block" href="tel:+' + DATA.cfg.wa + '">' + I.call + T.call + '</a></div>' +
+      '<div class="q-nav"><button type="button" class="q-back" data-back>' + I.back + T.edit + '</button><a class="btn btn--line" href="catalog.html">' + T.all + I.arr + '</a></div>';
   };
   Quiz.prototype.onClick = function (e) {
     var t = e.target, st = this.st, self = this;
@@ -209,7 +270,7 @@
       if (k >= 0) arr.splice(k, 1); else arr.push(o.dataset.v);
       st.a[s.id] = arr; save(st);
       o.setAttribute('aria-checked', k < 0 ? 'true' : 'false');
-      var nb = $('[data-next]', this.root); if (nb) nb.firstChild.textContent = arr.length ? 'Дальше' : 'Дальше без выбора';
+      var nb = $('[data-next]', this.root); if (nb) nb.firstChild.textContent = arr.length ? T.next : T.skip;
       this.updateCount();
       return;
     }

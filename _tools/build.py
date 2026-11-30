@@ -1,21 +1,37 @@
-"""Generate the EXEN v2 static site from the catalog data.
+"""Generate the EXEN static site from the catalog data, in Russian (site root) and Turkish (tr/).
 
 Merges the "Shoreline" concept (information architecture, cards, catalog, object page)
 with the v1 look the agency liked (full-bleed coast photo, photo district cards, navy bands)
 and the v1 selection quiz.
 
-Run: python _tools/build.py   (writes the pages next to styles.css)
-Listing texts and photos come from _tools/lots_content.json (see extract_content.py).
+Run: python _tools/build.py   (writes the pages next to styles.css and into tr/)
+Listing texts and photos come from _tools/lots_content.json (see extract_content.py),
+Turkish listing texts from _tools/lots_tr.json.
 """
 from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from urllib.parse import quote
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 CONTENT: dict[str, dict] = json.loads((ROOT / "_tools" / "lots_content.json").read_text(encoding="utf-8"))
+CONTENT_TR: dict[str, dict] = json.loads((ROOT / "_tools" / "lots_tr.json").read_text(encoding="utf-8"))
+
+# Language of the pass being built; set_lang() switches it together with every language-dependent global.
+LANG: str = "ru"
+LANG_DIRS: dict[str, str] = {"ru": "", "tr": "tr/"}
+
+
+def t(ru: str, tr: str) -> str:
+    return tr if LANG == "tr" else ru
+
+
+def asset(path: str) -> str:
+    """Shared files (styles, scripts, photos, fonts, PDFs) live once at the site root."""
+    return ("../" if LANG_DIRS[LANG] else "") + path
 
 PHONE: str = "+90 531 598 57 70"
 PHONE_HREF: str = "tel:+905315985770"
@@ -26,8 +42,7 @@ TG: str = ""
 # Telegram channel from the agency's previous site. Shown only as a channel link (footer, office card):
 # it is not confirmed to be a chat the agency answers in, so it does not fill TG.
 TG_CHANNEL: str = "https://t.me/kvartira_v_mersine"
-NB: str = " "
-USD_RATE_DATE: str = "29.09.2026"
+NB: str = "\u00a0"  # no-break space: keeps numbers with units and short prepositions with the next word
 # Agency facts, taken from exen-realty.vercel.app and exenrealestate.com; confirm with the agency before launch.
 # Empty values are left out of the pages instead of showing a placeholder (see CHECKLIST.md).
 AGENCY: dict[str, str] = {
@@ -35,6 +50,7 @@ AGENCY: dict[str, str] = {
     "address_tr": "Deniz Mah., Gazi Paşa Cad. No:25, Mezitli / Mersin",
     "maps": "https://www.google.com/maps/search/?api=1&query=" + quote("Deniz Mah. Gazi Paşa Cad. No:25 Mezitli Mersin"),
     "hours": "",     # e.g. "Пн–Сб, 10:00–19:00"
+    "hours_tr": "",  # e.g. "Pzt–Cmt, 10:00–19:00"
     "license": "3300618",  # Taşınmaz Ticareti Yetki Belgesi, T.C. Mersin Valiliği Ticaret İl Müdürlüğü, 18.11.2022
     "license_pdf": "docs/license.pdf",
     "since": "2022",  # year of the licence
@@ -51,25 +67,34 @@ AGENCY: dict[str, str] = {
 # without it the button opens the agency's WhatsApp with a greeting to the person.
 # A partner lawyer is listed only with a real name and their consent.
 TEAM: list[dict] = [
-    dict(name="Рашид Исмаилов", role="Сооснователь и директор", districts="", langs="", since="",
-         photo="img/team/rashid.webp", wa="",
-         certs=[("Сертификат MYK, уровень 5", "docs/rashid-cert.pdf")]),
-    dict(name="Седа Демир", role="Сооснователь и директор", districts="", langs="", since="",
-         photo="img/team/seda.webp", wa="",
-         certs=[("Сертификат консультанта по недвижимости", "docs/seda-cert1.pdf"),
-                ("Сертификат по строительным технологиям", "docs/seda-cert2.pdf")]),
+    dict(name="Рашид Исмаилов", name_tr="Rashid Ismailov", role="Сооснователь и директор", role_tr="Kurucu ortak ve direktör", greet_tr="Rashid Bey",
+         districts="", langs="", since="", photo="img/team/rashid.webp", wa="",
+         certs=[("Сертификат MYK, уровень 5", "MYK belgesi, 5. seviye", "docs/rashid-cert.pdf")]),
+    dict(name="Седа Демир", name_tr="Seda Demir", role="Сооснователь и директор", role_tr="Kurucu ortak ve direktör", greet_tr="Seda Hanım",
+         districts="", langs="", since="", photo="img/team/seda.webp", wa="",
+         certs=[("Сертификат консультанта по недвижимости", "Gayrimenkul danışmanlığı sertifikası", "docs/seda-cert1.pdf"),
+                ("Сертификат по строительным технологиям", "Yapı teknolojileri sertifikası", "docs/seda-cert2.pdf")]),
 ]
 
 # Coast order from Mersin centre westwards (schematic). Confirm with the agency.
-DISTRICTS: list[tuple[str, str, str]] = [
-    ("davultepe", "Давултепе", "Мезитли"),
-    ("tece", "Тедже", "Мезитли"),
-    ("tomuk", "Томюк", "Эрдемли"),
-    ("limonlu", "Лимонлу", "Эрдемли"),
-    ("ayash", "Аяш", "Эрдемли"),
+# key, Russian name, Turkish name, Russian district town, Turkish district town
+DISTRICTS: list[tuple[str, str, str, str, str]] = [
+    ("davultepe", "Давултепе", "Davultepe", "Мезитли", "Mezitli"),
+    ("tece", "Тедже", "Tece", "Мезитли", "Mezitli"),
+    ("tomuk", "Томюк", "Tömük", "Эрдемли", "Erdemli"),
+    ("limonlu", "Лимонлу", "Limonlu", "Эрдемли", "Erdemli"),
+    ("ayash", "Аяш", "Ayaş", "Эрдемли", "Erdemli"),
 ]
-DNAME: dict[str, str] = {k: n for k, n, _ in DISTRICTS}
-DTOWN: dict[str, str] = {k: t for k, _, t in DISTRICTS}
+DNAME: dict[str, str] = {}
+DTOWN: dict[str, str] = {}
+
+# Hero photo: Burçlar Sitesi in Ayaş, Zeynel Cebeci, Wikimedia Commons, CC BY-SA 4.0 (cropped, light contrast).
+# The licence requires the credit next to the photo.
+HERO_PHOTO: dict[str, str] = {
+    "place": "Аяш", "place_tr": "Ayaş", "author": "Zeynel Cebeci",
+    "source": "https://commons.wikimedia.org/wiki/File:Aya%C5%9F,_Erdemli_14.jpg",
+    "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+}
 
 LOTS: list[dict] = [
     dict(code="1001", t="Дуплекс 4+1 с видом на море, 320 м²", d="tece", sea=150, eur=400000, usd=456120, rooms="4+1", beds=4, area=320, st="ready", pop=1),
@@ -85,22 +110,48 @@ LOTS: list[dict] = [
     dict(code="1011", t="2+1 в Marina Plus, 100 м до моря", d="tomuk", sea=100, eur=120000, usd=136836, rooms="2+1", beds=2, area=74, st="build", pop=4),
     dict(code="1012", t="120 м² с огромной террасой в Armani Silenium", d="davultepe", sea=200, eur=190000, usd=216657, rooms="3+1", beds=3, area=120, st="ready", pop=3),
 ]
+TR_LATIN: dict[int, str] = str.maketrans({"ı": "i", "İ": "i", "ş": "s", "Ş": "s", "ğ": "g", "Ğ": "g", "ü": "u", "Ü": "u", "ö": "o", "Ö": "o", "ç": "c", "Ç": "c", "²": "2"})
+
+
+def tr_slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.translate(TR_LATIN).lower()).strip("-")
+
+
 for _x in LOTS:
     _c = CONTENT[_x["code"]]
-    _x["slug"] = _c["slug"]
-    _x["href"] = f"obekt-{_c['slug']}.html"
+    _tr = CONTENT_TR[_x["code"]]
     _x["photos"] = _c["photos"]
-    _x["desc"] = _c["desc"]
-    _x["features"] = _c["features"]
     _x["img"] = _c["photos"][0]["f"]
     _x["w"], _x["h"] = _c["photos"][0]["w"], _c["photos"][0]["h"]
+    # The quiz looks for a sea view in the Russian title; keep that signal for both languages
+    _x["view"] = "вид" in _x["t"].lower()
+    _x["i18n"] = {
+        "ru": {"t": _x["t"], "desc": _c["desc"], "features": _c["features"], "href": f"obekt-{_c['slug']}.html"},
+        "tr": {"t": _tr["t"], "desc": _tr["desc"], "features": _tr["features"],
+               "href": f"ilan-{tr_slug(_tr['t'])}-{tr_slug(dict((k, n) for k, _, n, *_ in DISTRICTS)[_x['d']])}.html"},
+    }
 LOTS.sort(key=lambda x: x["pop"])
 BY_CODE: dict[str, dict] = {x["code"]: x for x in LOTS}
 N_ALL: int = len(LOTS)
 MIN_EUR: int = min(x["eur"] for x in LOTS)
 MIN_SEA: int = min(x["sea"] for x in LOTS)
-# District where the hero photo (v1/img/about.jpg) was taken. Unknown until the agency confirms: no caption while empty.
-HERO_PHOTO_PLACE: str = ""
+
+
+def set_lang(lang: str) -> None:
+    """Switch every language-dependent global so the page builders stay language-agnostic."""
+    global LANG
+    LANG = lang
+    tr: bool = lang == "tr"
+    DNAME.clear()
+    DTOWN.clear()
+    for k, ru_n, tr_n, ru_town, tr_town in DISTRICTS:
+        DNAME[k] = tr_n if tr else ru_n
+        DTOWN[k] = tr_town if tr else ru_town
+    for x in LOTS:
+        x.update(x["i18n"][lang])
+
+
+set_lang("ru")
 
 ICONS: dict[str, str] = {
     "phone": '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
@@ -130,7 +181,8 @@ def icon(name: str, cls: str = "icon") -> str:
 
 
 def num(n: float) -> str:
-    return f"{round(n):,}".replace(",", NB)
+    # Turkish groups thousands with a dot (38.000), Russian with a no-break space
+    return f"{round(n):,}".replace(",", "." if LANG == "tr" else NB)
 
 
 def eur(n: float) -> str:
@@ -151,16 +203,28 @@ def plural(n: int, one: str, few: str, many: str) -> str:
 
 
 def objects_word(n: int) -> str:
-    return plural(n, "объект", "объекта", "объектов")
+    # Turkish nouns stay singular after a number
+    return t(plural(n, "объект", "объекта", "объектов"), "ilan")
 
 
 def flats_word(n: int) -> str:
-    return plural(n, "квартира", "квартиры", "квартир")
+    return t(plural(n, "квартира", "квартиры", "квартир"), "daire")
 
 
-def money_span(e: float, u: float, cls: str = "num", suffix: str = "") -> str:
-    sfx = f' data-suffix="{suffix}"' if suffix else ""
-    return f'<span class="{cls}" data-eur="{round(e)}" data-usd="{round(u)}"{sfx}>{eur(e)}{suffix}</span>'
+def beds_text(n: int) -> str:
+    return t(f'{n} {plural(n, "спальня", "спальни", "спален")}', f"{n} yatak odası")
+
+
+def price_span(e: float, cls: str = "num", suffix: str = "") -> str:
+    return f'<span class="{cls}">{eur(e)}{suffix}</span>'
+
+
+def usd(n: float) -> str:
+    return f"{num(n)}{NB}$"
+
+
+def sea_text(m: int) -> str:
+    return t(f"{m}{NB}м до моря", f"denize {m}{NB}m")
 
 
 def wa_link(text: str) -> str:
@@ -178,8 +242,16 @@ def tg_btn(cls: str = "btn btn--tg", label: str = "Telegram", only_icon: bool = 
 def to_sea(m: int) -> str:
     return (
         f'<span class="to-sea"><span class="to-sea__scale" style="--p:{sea_pos(m)}" aria-hidden="true"></span>'
-        f'<span class="num">{m} м до моря</span></span>'
+        f'<span class="num">{sea_text(m)}</span></span>'
     )
+
+
+def status_text(st: str) -> str:
+    return t("Дом сдан", "Teslim edildi") if st == "ready" else t("Строится", "İnşaat hâlinde")
+
+
+def status_badge(st: str) -> str:
+    return f'<span class="badge badge--{"ready" if st == "ready" else "build"}">{status_text(st)}</span>'
 
 
 def district_stats(k: str) -> tuple[int, int, int]:
@@ -188,13 +260,10 @@ def district_stats(k: str) -> tuple[int, int, int]:
 
 
 def card(x: dict, hidden: bool = False, lazy: bool = True) -> str:
-    status: str = (
-        '<span class="badge badge--ready">Дом сдан</span>' if x["st"] == "ready" else '<span class="badge badge--build">Строится</span>'
-    )
-    ppm: str = money_span(x["eur"] / x["area"], x["usd"] / x["area"], "lot__ppm num", "/м²") if x["area"] else ""
-    area: str = f'<li class="num">{x["area"]} м²</li>' if x["area"] else ""
-    plan: str = '<p class="lot__plan">Есть рассрочка</p>' if x["st"] == "build" else ""
-    beds_word: str = plural(x["beds"], "спальня", "спальни", "спален")
+    status: str = status_badge(x["st"])
+    ppm: str = price_span(x["eur"] / x["area"], "lot__ppm num", t("/м²", "/m²")) if x["area"] else ""
+    area: str = f'<li class="num">{x["area"]} {t("м²", "m²")}</li>' if x["area"] else ""
+    plan: str = f'<p class="lot__plan">{t("Есть рассрочка", "Taksit imkânı")}</p>' if x["st"] == "build" else ""
     data = (
         f'data-district="{x["d"]}" data-status="{x["st"]}" data-beds="{x["beds"]}" data-price="{x["eur"]}" '
         f'data-usd="{x["usd"]}" data-sea="{x["sea"]}" data-pop="{x["pop"]}"'
@@ -205,19 +274,19 @@ def card(x: dict, hidden: bool = False, lazy: bool = True) -> str:
     return f"""
 <article class="lot" {data}{' hidden' if hidden else ''}>
   <div class="lot__media">
-    <img src="img/{x['img']}" width="{x['w']}" height="{x['h']}"{loading} decoding="async" alt="{alt}">
+    <img src="{asset('img/' + x['img'])}" width="{x['w']}" height="{x['h']}"{loading} decoding="async" alt="{alt}">
     <div class="lot__badges">{status}</div>
-    <span class="lot__code num">Код {x['code']}</span>
+    <span class="lot__code num">{t('Код', 'Kod')} {x['code']}</span>
   </div>
   <div class="lot__body">
-    <p class="lot__price"><strong>{money_span(x['eur'], x['usd'])}</strong>{ppm}</p>
+    <p class="lot__price"><strong>{price_span(x['eur'])}</strong>{ppm}</p>
     <h3 class="lot__title"><a href="{x['href']}">{x['t']}</a></h3>
     <ul class="lot__facts">
       <li>{icon('pin', 'icon icon--sm')}{DNAME[x['d']]}</li>
       <li>{to_sea(x['sea'])}</li>
     </ul>
     <ul class="lot__facts">
-      <li>{x['rooms']}, {x['beds']} {beds_word}</li>
+      <li>{x['rooms']}, {beds_text(x['beds'])}</li>
       {area}
     </ul>
     {plan}
@@ -226,9 +295,22 @@ def card(x: dict, hidden: bool = False, lazy: bool = True) -> str:
 
 
 # ---------------------------------------------------------------- shared chrome
-def head(title: str, desc: str, path: str = "") -> str:
+# The page being built, by language: {"ru": "catalog.html", "tr": "catalog.html"}. Set by main() for the language switch.
+PAGE: dict[str, str] = {"ru": "index.html", "tr": "index.html"}
+
+
+def page_href(lang: str) -> str:
+    """Link from the current page to its version in `lang`."""
+    if lang == LANG:
+        return PAGE[lang]
+    return ("../" if LANG_DIRS[LANG] else "") + LANG_DIRS[lang] + PAGE[lang]
+
+
+def head(title: str, desc: str) -> str:
+    alternates: str = "".join(f'\n<link rel="alternate" hreflang="{lg}" href="{page_href(lg)}">' for lg in LANG_DIRS)
+    font_subset: str = t("cyrillic", "latin")
     return f"""<!doctype html>
-<html lang="ru">
+<html lang="{LANG}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -239,56 +321,63 @@ def head(title: str, desc: str, path: str = "") -> str:
 <meta property="og:type" content="website">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="img/about-1280.jpg">
-<meta property="og:locale" content="ru_RU">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/files/literata-cyrillic-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/files/golos-text-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css">
+<meta property="og:image" content="{asset('img/hero-ayas-1280.jpg')}">
+<meta property="og:locale" content="{t('ru_RU', 'tr_TR')}">{alternates}
+<link rel="icon" href="{asset('favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="{asset('favicon-32.png')}" sizes="32x32">
+<link rel="apple-touch-icon" href="{asset('apple-touch-icon.png')}">
+<link rel="preload" href="{asset(f'fonts/files/literata-{font_subset}-opsz-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{asset(f'fonts/files/golos-text-{font_subset}-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{asset('fonts/fonts.css')}">
+<link rel="stylesheet" href="{asset('styles.css')}">
 </head>"""
+
+
+def lang_switch() -> str:
+    """Two links, not a toggle: each one is the same page in the other language and works without scripts."""
+    links: str = "".join(
+        f'<a href="{page_href(lg)}" hreflang="{lg}" lang="{lg}" aria-label="{name}" title="{name}"'
+        f'{" aria-current=\"true\"" if lg == LANG else ""}>{lg.upper()}</a>'
+        for lg, name in (("ru", "Русский"), ("tr", "Türkçe"))
+    )
+    return f'<div class="seg seg--lang" role="group" aria-label="{t("Язык сайта", "Site dili")}">{links}</div>'
 
 
 def header(active: str) -> str:
     items = [
-        ("catalog", "catalog.html", "Каталог"),
-        ("coast", "catalog.html#districts", "Районы"),
-        ("calc", "index.html#calc", "Стоимость"),
-        ("steps", "index.html#steps", "Как купить"),
-        ("faq", "index.html#faq", "Вопросы"),
-        ("contacts", "#contacts", "Контакты"),
+        ("catalog", "catalog.html", t("Каталог", "İlanlar")),
+        ("coast", "catalog.html#districts", t("Районы", "Bölgeler")),
+        ("calc", "index.html#calc", t("Стоимость", "Maliyet")),
+        ("steps", "index.html#steps", t("Как купить", "Nasıl alınır")),
+        ("faq", "index.html#faq", t("Вопросы", "Sorular")),
+        ("contacts", "#contacts", t("Контакты", "İletişim")),
     ]
     links = "".join(
-        f'<a href="{h}"{" aria-current=\"page\"" if k == active else ""}{" data-quiz" if k == "quiz" else ""}>{t}</a>'
-        for k, h, t in items
+        f'<a href="{h}"{" aria-current=\"page\"" if k == active else ""}>{label}</a>'
+        for k, h, label in items
     )
     return f"""
-<a class="skip" href="#main">К содержанию</a>
+<a class="skip" href="#main">{t('К содержанию', 'İçeriğe geç')}</a>
 <header class="header">
   <div class="wrap header__row">
-    <a class="logo" href="index.html" aria-label="EXEN Real Estate, на главную"><img src="img/exen-d.png" width="1021" height="219" alt="EXEN"></a>
-    <nav class="nav" id="site-nav" aria-label="Основное меню">{links}<a class="nav__wa" href="{WA}">{icon('wa')}WhatsApp</a></nav>
+    <a class="logo" href="index.html" aria-label="{t('EXEN Real Estate, на главную', 'EXEN Real Estate, ana sayfa')}"><img src="{asset('img/exen-d.png')}" width="1021" height="219" alt="EXEN"></a>
+    <nav class="nav" id="site-nav" aria-label="{t('Основное меню', 'Ana menü')}">{links}<a class="nav__wa" href="{WA}">{icon('wa')}WhatsApp</a></nav>
     <div class="header__tools">
-      <div class="seg" role="group" aria-label="Валюта цен">
-        <button type="button" data-cur="eur" aria-pressed="true" aria-label="Цены в евро" title="Цены в евро">€</button>
-        <button type="button" data-cur="usd" aria-pressed="false" aria-label="Цены в долларах" title="Цены в долларах">$</button>
-      </div>
+      {lang_switch()}
       <a class="header__phone" href="{PHONE_HREF}">{icon('phone')}<span class="num">{PHONE}</span></a>
-      <a class="iconbtn" href="{PHONE_HREF}" aria-label="Позвонить {PHONE}">{icon('phone')}</a>
-      <button class="btn btn--ink header__cta" type="button" data-quiz>Подобрать квартиру</button>
-      <button class="iconbtn" type="button" data-menu aria-expanded="false" aria-controls="site-nav" aria-label="Меню">{icon('menu')}</button>
+      <a class="iconbtn" href="{PHONE_HREF}" aria-label="{t('Позвонить', 'Ara')} {PHONE}">{icon('phone')}</a>
+      <button class="btn btn--ink header__cta" type="button" data-quiz>{t('Подобрать квартиру', 'Daire bul')}</button>
+      <button class="iconbtn" type="button" data-menu aria-expanded="false" aria-controls="site-nav" aria-label="{t('Меню', 'Menü')}">{icon('menu')}</button>
     </div>
   </div>
 </header>"""
 
 
 def quiz_dialog() -> str:
-    return """
-<dialog class="qdlg" id="quiz-dialog" aria-label="Подбор квартиры">
+    return f"""
+<dialog class="qdlg" id="quiz-dialog" aria-label="{t('Подбор квартиры', 'Daire seçimi')}">
   <div class="qdlg__box">
-    <button class="iconbtn qdlg__close" type="button" data-quiz-close aria-label="Закрыть подбор">""" + icon("close") + """</button>
+    <button class="iconbtn qdlg__close" type="button" data-quiz-close aria-label="{t('Закрыть подбор', 'Seçimi kapat')}">{icon("close")}</button>
     <div class="quiz" data-quiz-root></div>
   </div>
 </dialog>"""
@@ -298,50 +387,52 @@ def dock(active: str) -> str:
     def cls(k: str) -> str:
         return ' aria-current="page"' if k == active else ""
     return f"""
-<nav class="dock" aria-label="Быстрые действия">
-  <a href="catalog.html"{cls('catalog')}>{icon('grid')}<span>Каталог</span></a>
-  <button type="button" data-quiz>{icon('spark')}<span>Подобрать</span></button>
+<nav class="dock" aria-label="{t('Быстрые действия', 'Hızlı işlemler')}">
+  <a href="catalog.html"{cls('catalog')}>{icon('grid')}<span>{t('Каталог', 'İlanlar')}</span></a>
+  <button type="button" data-quiz>{icon('spark')}<span>{t('Подобрать', 'Daire bul')}</span></button>
   <a href="{WA}" class="dock__wa">{icon('wa')}<span>WhatsApp</span></a>
-  <a href="{PHONE_HREF}">{icon('phone')}<span>Позвонить</span></a>
+  <a href="{PHONE_HREF}">{icon('phone')}<span>{t('Позвонить', 'Ara')}</span></a>
 </nav>"""
 
 
 def footer(with_dock: str | None = "home") -> str:
     dl = "".join(
-        f'<li><a href="catalog.html?d={k}">{n}, {sum(1 for x in LOTS if x["d"] == k)}</a></li>' for k, n, _ in DISTRICTS
+        f'<li><a href="catalog.html?d={k}">{DNAME[k]}, {sum(1 for x in LOTS if x["d"] == k)}</a></li>' for k, *_ in DISTRICTS
     )
     tg_li = f'<li><a href="{TG}">Telegram</a></li>' if TG else ""
     extra_li = "".join(
-        f'<li><a href="{h}">{t}</a></li>'
-        for h, t in ((AGENCY["email"] and f'mailto:{AGENCY["email"]}', AGENCY["email"]), (TG_CHANNEL, "Telegram-канал"),
-                     (AGENCY["youtube"], "YouTube"), (AGENCY["tiktok"], "TikTok"))
+        f'<li><a href="{h}">{label}</a></li>'
+        for h, label in ((AGENCY["email"] and f'mailto:{AGENCY["email"]}', AGENCY["email"]), (TG_CHANNEL, t("Telegram-канал", "Telegram kanalı")),
+                         (AGENCY["youtube"], "YouTube"), (AGENCY["tiktok"], "TikTok"))
         if h
     )
-    address_li = f'<li><a href="{AGENCY["maps"]}">{AGENCY["address"]}, Мерсин</a></li>' if AGENCY["address"] else "<li>Мерсин, Турция</li>"
-    office_li = address_li + (f'<li>{AGENCY["hours"]}</li>' if AGENCY["hours"] else "")
+    address: str = t(f'{AGENCY["address"]}, Мерсин', AGENCY["address_tr"]) if AGENCY["address"] else ""
+    address_li = f'<li><a href="{AGENCY["maps"]}">{address}</a></li>' if address else f"<li>{t('Мерсин, Турция', 'Mersin, Türkiye')}</li>"
+    hours: str = t(AGENCY["hours"], AGENCY["hours_tr"])
+    office_li = address_li + (f"<li>{hours}</li>" if hours else "")
     return f"""
 <footer class="footer">
   <div class="wrap footer__grid">
     <div>
-      <img src="img/exen-w.png" width="1021" height="219" alt="EXEN Real Estate">
-      <p class="footer__about">Агентство недвижимости в Мерсине: новостройки и готовые квартиры у моря.</p>
+      <img src="{asset('img/exen-w.png')}" width="1021" height="219" alt="EXEN Real Estate">
+      <p class="footer__about">{t('Агентство недвижимости в Мерсине: новостройки и готовые квартиры у моря.', 'Mersin’de emlak ofisi: denize yakın yeni projeler ve hazır daireler.')}</p>
     </div>
     <div>
-      <p class="footer__h">Районы</p>
+      <p class="footer__h">{t('Районы', 'Bölgeler')}</p>
       <ul>{dl}</ul>
     </div>
     <div>
-      <p class="footer__h">Покупателю</p>
+      <p class="footer__h">{t('Покупателю', 'Alıcılar için')}</p>
       <ul>
-        <li><a href="catalog.html">Каталог, {N_ALL} {objects_word(N_ALL)}</a></li>
-        <li><a href="index.html#quiz" data-quiz>Подобрать квартиру</a></li>
-        <li><a href="index.html#calc">Сколько стоит покупка</a></li>
-        <li><a href="index.html#steps">Как купить</a></li>
-        <li><a href="index.html#faq">Вопросы и ответы</a></li>
+        <li><a href="catalog.html">{t('Каталог', 'İlanlar')}, {N_ALL} {objects_word(N_ALL)}</a></li>
+        <li><a href="index.html#quiz" data-quiz>{t('Подобрать квартиру', 'Daire bul')}</a></li>
+        <li><a href="index.html#calc">{t('Сколько стоит покупка', 'Satın alma maliyeti')}</a></li>
+        <li><a href="index.html#steps">{t('Как купить', 'Nasıl satın alınır')}</a></li>
+        <li><a href="index.html#faq">{t('Вопросы и ответы', 'Sıkça sorulan sorular')}</a></li>
       </ul>
     </div>
     <div id="contacts">
-      <p class="footer__h">Контакты</p>
+      <p class="footer__h">{t('Контакты', 'İletişim')}</p>
       <ul>
         <li><a href="{PHONE_HREF}" class="num">{PHONE}</a></li>
         <li><a href="{WA}">WhatsApp</a></li>
@@ -353,14 +444,14 @@ def footer(with_dock: str | None = "home") -> str:
   </div>
   <div class="wrap footer__base">
     <span>© EXEN Real Estate, Mersin, Türkiye</span>
-    <a href="politika.html">Политика конфиденциальности</a>
+    <a href="politika.html">{t('Политика конфиденциальности', 'Gizlilik politikası')}</a>
   </div>
 </footer>
 {dock(with_dock) if with_dock else ''}
 {quiz_dialog()}
 <script src="data.js" defer></script>
-<script src="quiz.js" defer></script>
-<script src="site.js" defer></script>
+<script src="{asset('quiz.js')}" defer></script>
+<script src="{asset('site.js')}" defer></script>
 </body>
 </html>"""
 
@@ -380,39 +471,44 @@ def lead_form(kind: str, title: str, lot: dict | None = None) -> str:
     """
     lot_attr = f' data-lot="{lot["code"]}"' if lot else ""
     if kind == "view":
-        first = opts("how", "Как смотреть", ["По видеосвязи", "Приеду в Мерсин"])
+        first = opts("how", t("Как смотреть", "Nasıl görmek istersiniz"), [t("По видеосвязи", "Görüntülü görüşmeyle"), t("Приеду в Мерсин", "Mersin’e geleceğim")])
     else:
-        first = opts("goal", "Для чего квартира", ["Жить", "Сдавать", "Для ВНЖ", "Пока не знаю"])
-    channels = ["Сообщением", "Позвоните мне"] + (["В Telegram"] if TG else [])
+        first = opts("goal", t("Для чего квартира", "Daire ne için"),
+                     [t("Жить", "Oturmak"), t("Сдавать", "Kiraya vermek"), t("Для ВНЖ", "Oturma izni"), t("Пока не знаю", "Henüz bilmiyorum")])
+    # site.js compares the chosen channel with the "call me" label of the page language
+    channels = [t("Сообщением", "Mesajla"), t("Позвоните мне", "Beni arayın")] + ([t("В Telegram", "Telegram’dan")] if TG else [])
     return f"""
       <form class="form" id="{kind}-form" data-lead="{kind}"{lot_attr} novalidate aria-label="{title}">
         {first}
-        <label class="field"><span>Ваше имя <small>можно не указывать</small></span><input class="input" name="name" autocomplete="given-name"></label>
-        {opts("ch", "Как вам ответить", channels)}
-        <button class="btn btn--wa btn--block" type="submit">{icon('wa')}Отправить в WhatsApp</button>
-        <p class="form__done" role="status" tabindex="-1">Открыли WhatsApp с готовым сообщением, осталось нажать «Отправить». Не открылся? <a data-wa-send href="{WA}" target="_blank" rel="noopener">Открыть ещё раз</a></p>
-        <p class="form__fine">Нет WhatsApp? Позвоните: <a href="{PHONE_HREF}" class="num">{PHONE}</a>. <a href="politika.html">Конфиденциальность</a></p>
+        <label class="field"><span>{t('Ваше имя', 'Adınız')} <small>{t('можно не указывать', 'isteğe bağlı')}</small></span><input class="input" name="name" autocomplete="given-name"></label>
+        {opts("ch", t("Как вам ответить", "Size nasıl dönelim"), channels)}
+        <button class="btn btn--wa btn--block" type="submit">{icon('wa')}{t('Отправить в WhatsApp', 'WhatsApp’tan gönder')}</button>
+        <p class="form__done" role="status" tabindex="-1">{t('Открыли WhatsApp с готовым сообщением, осталось нажать «Отправить». Не открылся?', 'WhatsApp hazır mesajla açıldı, «Gönder»e basmanız yeterli. Açılmadı mı?')} <a data-wa-send href="{WA}" target="_blank" rel="noopener">{t('Открыть ещё раз', 'Tekrar açın')}</a></p>
+        <p class="form__fine">{t('Нет WhatsApp? Позвоните:', 'WhatsApp yok mu? Arayın:')} <a href="{PHONE_HREF}" class="num">{PHONE}</a>. <a href="politika.html">{t('Конфиденциальность', 'Gizlilik')}</a></p>
       </form>"""
 
 
 # ---------------------------------------------------------------- team and office
 def person_card(m: dict) -> str:
-    first: str = m["name"].split()[0]
-    wa: str = f'https://wa.me/{m["wa"]}' if m["wa"] else wa_link(f"Здравствуйте, {first}!")
-    role: str = ", ".join(v for v in (m["role"], m["districts"]) if v)
+    name: str = t(m["name"], m["name_tr"])
+    first: str = name.split()[0]
+    wa: str = f'https://wa.me/{m["wa"]}' if m["wa"] else wa_link(t(f"Здравствуйте, {first}!", f"Merhaba {m['greet_tr']}!"))
+    role: str = ", ".join(v for v in (t(m["role"], m["role_tr"]), m["districts"]) if v)
     tags: str = "".join(f'<li class="badge badge--sea">{lang.strip()}</li>' for lang in m["langs"].split(",") if lang.strip())
     if m["since"]:
-        tags += f'<li class="badge badge--ready">В Мерсине с {m["since"]}</li>'
-    docs: str = "".join(f'<li><a href="{pdf}" target="_blank" rel="noopener">{icon("doc", "icon icon--sm")}{label}</a></li>' for label, pdf in m.get("certs", []))
+        tags += f'<li class="badge badge--ready">{t("В Мерсине с " + m["since"], m["since"] + "’den beri Mersin’de")}</li>'
+    docs: str = "".join(
+        f'<li><a href="{asset(pdf)}" target="_blank" rel="noopener">{icon("doc", "icon icon--sm")}{t(ru, tr)}</a></li>' for ru, tr, pdf in m.get("certs", [])
+    )
     return f"""
         <article class="person">
-          <img class="person__photo" src="{m['photo']}" width="640" height="800" loading="lazy" decoding="async" alt="{m['name']}">
+          <img class="person__photo" src="{asset(m['photo'])}" width="640" height="800" loading="lazy" decoding="async" alt="{name}">
           <div class="person__body">
-            <h3>{m['name']}</h3>
+            <h3>{name}</h3>
             {f'<p class="person__role">{role}</p>' if role else ''}
             {f'<ul class="person__tags">{tags}</ul>' if tags else ''}
             {f'<ul class="person__docs">{docs}</ul>' if docs else ''}
-            <a class="btn btn--wa btn--block person__wa" href="{wa}">{icon('wa')}Написать в WhatsApp</a>
+            <a class="btn btn--wa btn--block person__wa" href="{wa}">{icon('wa')}{t('Написать в WhatsApp', 'WhatsApp’tan yazın')}</a>
           </div>
         </article>"""
 
@@ -420,25 +516,29 @@ def person_card(m: dict) -> str:
 def office_card() -> str:
     a = AGENCY
     stars: str = f'<a href="{a["reviews_url"]}">{a["reviews"]}</a>' if a["reviews"] and a["reviews_url"] else a["reviews"]
+    address: str = t(f'{a["address"]}, Мерсин', a["address_tr"]) if a["address"] else ""
+    lic: str = t(f'Лицензия № {a["license"]}', f'Yetki belgesi no. {a["license"]}')
     rows: list[tuple[str, str]] = [
-        ("Адрес", a["address"] and (f'<a href="{a["maps"]}">{a["address"]}, Мерсин</a>' if a["maps"] else f'{a["address"]}, Мерсин')),
-        ("Часы работы", a["hours"]),
-        ("Лицензия", a["license"] and (f'<a href="{a["license_pdf"]}" target="_blank" rel="noopener">Лицензия № {a["license"]}</a>' if a["license_pdf"] else f'Лицензия № {a["license"]}')),
-        ("В Мерсине с", a["since"]),
-        ("Закрытых сделок", a["deals"]),
-        ("Отзывы Google", stars),
-        ("Телефон и WhatsApp", f'<a href="{PHONE_HREF}" class="num">{PHONE}</a>'),
-        ("Почта", a["email"] and f'<a href="mailto:{a["email"]}">{a["email"]}</a>'),
-        ("Telegram", TG_CHANNEL and f'<a href="{TG_CHANNEL}">канал агентства</a>'),
+        (t("Адрес", "Adres"), address and (f'<a href="{a["maps"]}">{address}</a>' if a["maps"] else address)),
+        (t("Часы работы", "Çalışma saatleri"), t(a["hours"], a["hours_tr"])),
+        (t("Лицензия", "Yetki belgesi"), a["license"] and (f'<a href="{asset(a["license_pdf"])}" target="_blank" rel="noopener">{lic}</a>' if a["license_pdf"] else lic)),
+        (t("В Мерсине с", "Mersin’de"), a["since"] and t(a["since"], a["since"] + "’den beri")),
+        (t("Закрытых сделок", "Tamamlanan satış"), a["deals"]),
+        (t("Отзывы Google", "Google yorumları"), stars),
+        (t("Телефон и WhatsApp", "Telefon ve WhatsApp"), f'<a href="{PHONE_HREF}" class="num">{PHONE}</a>'),
+        (t("Почта", "E-posta"), a["email"] and f'<a href="mailto:{a["email"]}">{a["email"]}</a>'),
+        ("Telegram", TG_CHANNEL and f'<a href="{TG_CHANNEL}">{t("канал агентства", "ofisin kanalı")}</a>'),
     ]
     dl: str = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows if v)
-    photo: str = f'<img class="office__photo" src="{a["office_photo"]}" alt="Офис EXEN в Мерсине" loading="lazy" decoding="async">' if a["office_photo"] else ""
-    license_note: str = '<p class="office__note">Taşınmaz Ticareti Yetki Belgesi: разрешение на работу с недвижимостью, выдано Торговым управлением губернаторства Мерсина.</p>' if a["license"] else ""
+    photo: str = f'<img class="office__photo" src="{asset(a["office_photo"])}" alt="{t("Офис EXEN в Мерсине", "EXEN’in Mersin ofisi")}" loading="lazy" decoding="async">' if a["office_photo"] else ""
+    note: str = t("Taşınmaz Ticareti Yetki Belgesi: разрешение на работу с недвижимостью, выдано Торговым управлением губернаторства Мерсина.",
+                  "Taşınmaz Ticareti Yetki Belgesi, Mersin Valiliği Ticaret İl Müdürlüğü tarafından verilmiştir.")
+    license_note: str = f'<p class="office__note">{note}</p>' if a["license"] else ""
     return f"""
       <div class="office">
         {photo}
         <div class="office__body">
-          <h3>Офис EXEN в Мерсине</h3>
+          <h3>{t('Офис EXEN в Мерсине', 'EXEN’in Mersin ofisi')}</h3>
           <dl class="kv">{dl}</dl>
           {license_note}
         </div>
@@ -450,7 +550,7 @@ def team_section() -> str:
     return f"""
   <section class="section" id="team" aria-labelledby="team-h">
     <div class="wrap">
-      <div class="section__head"><div><h2 id="team-h">Кто будет вести вашу покупку</h2><p class="section__note">Один менеджер от первого сообщения до ключей. Пишите ему напрямую.</p></div></div>
+      <div class="section__head"><div><h2 id="team-h">{t('Кто будет вести вашу покупку', 'Satın alma sürecinizi kim yürütecek')}</h2><p class="section__note">{t('Один менеджер от первого сообщения до ключей. Пишите ему напрямую.', 'İlk mesajdan anahtar teslimine kadar tek bir danışman. Doğrudan yazabilirsiniz.')}</p></div></div>
       <div class="team">
         <div class="team__people">{people}
         </div>{office_card()}
@@ -462,13 +562,14 @@ def team_section() -> str:
 # ---------------------------------------------------------------- cost of the purchase
 def cost_lots() -> list[tuple[dict, str]]:
     """3-4 example listings for the cost block: the cheapest, the most popular and houses under construction."""
-    picks: list[tuple[dict, str]] = [(min(LOTS, key=lambda x: x["eur"]), "самая доступная"), (min(LOTS, key=lambda x: x["pop"]), "популярная")]
+    picks: list[tuple[dict, str]] = [(min(LOTS, key=lambda x: x["eur"]), t("самая доступная", "en uygun fiyatlı")),
+                                     (min(LOTS, key=lambda x: x["pop"]), t("популярная", "en çok ilgi gören"))]
     building: list[dict] = sorted((x for x in LOTS if x["st"] == "build"), key=lambda x: x["pop"])
     for x in building:
         if len(picks) >= 4:
             break
         if all(x["code"] != y["code"] for y, _ in picks):
-            picks.append((x, "строится, рассрочка"))
+            picks.append((x, t("строится, рассрочка", "inşaatta, taksitli")))
     return picks
 
 
@@ -476,43 +577,43 @@ def cost_section() -> str:
     picks = cost_lots()
     default: str = next((x["code"] for x, _ in picks if x["st"] == "build"), picks[0][0]["code"])
     chips: str = "".join(
-        f'<button class="chip costcalc__lot" type="button" data-lot="{x["code"]}" data-lot-eur="{x["eur"]}" data-lot-usd="{x["usd"]}" data-st="{x["st"]}" '
+        f'<button class="chip costcalc__lot" type="button" data-lot="{x["code"]}" data-lot-eur="{x["eur"]}" data-st="{x["st"]}" '
         f'aria-pressed="{"true" if x["code"] == default else "false"}">'
-        f'<span>{x["rooms"]}, {DNAME[x["d"]]} <small>{tag}</small></span>{money_span(x["eur"], x["usd"], "num costcalc__price")}</button>'
+        f'<span>{x["rooms"]}, {DNAME[x["d"]]} <small>{tag}</small></span>{price_span(x["eur"], "num costcalc__price")}</button>'
         for x, tag in picks
     )
-    chips += '<button class="chip costcalc__lot" type="button" data-lot="own" aria-pressed="false"><span>Своя сумма</span></button>'
+    chips += f'<button class="chip costcalc__lot" type="button" data-lot="own" aria-pressed="false"><span>{t("Своя сумма", "Kendi tutarım")}</span></button>'
     return f"""
   <section class="section section--top costsec" id="calc" aria-labelledby="calc-h">
     <div class="wrap costcalc">
       <div class="costcalc__intro">
-        <h2 id="calc-h">Сколько стоит покупка на самом деле</h2>
-        <p class="section__note">Цена квартиры плюс налог и оформление. Без скрытых платежей.</p>
+        <h2 id="calc-h">{t('Сколько стоит покупка на самом деле', 'Satın almanın gerçek maliyeti')}</h2>
+        <p class="section__note">{t('Цена квартиры плюс налог и оформление. Без скрытых платежей.', 'Daire fiyatı, üstüne vergi ve işlem masrafları. Gizli ödeme yok.')}</p>
       </div>
       <div class="costcalc__card" id="calc-form">
-        <div class="costcalc__lots" role="group" aria-label="Квартира для расчёта">{chips}</div>
-        <label class="field costcalc__own" hidden><span>Стоимость квартиры, <span data-cur-sign>€</span></span>
+        <div class="costcalc__lots" role="group" aria-label="{t('Квартира для расчёта', 'Hesaplanacak daire')}">{chips}</div>
+        <label class="field costcalc__own" hidden><span>{t('Стоимость квартиры, €', 'Daire fiyatı, €')}</span>
           <input class="input num" name="price" type="number" inputmode="numeric" min="10000" step="1000" value="100000">
         </label>
-        <div class="seg costcalc__mode" role="group" aria-label="Как платить">
-          <button type="button" data-mode="cash" aria-pressed="true">Всей суммой</button>
-          <button type="button" data-mode="inst" aria-pressed="false">В рассрочку</button>
+        <div class="seg costcalc__mode" role="group" aria-label="{t('Как платить', 'Ödeme şekli')}">
+          <button type="button" data-mode="cash" aria-pressed="true">{t('Всей суммой', 'Peşin')}</button>
+          <button type="button" data-mode="inst" aria-pressed="false">{t('В рассрочку', 'Taksitle')}</button>
         </div>
-        <p class="costcalc__ready" hidden>Дом сдан: покупка всей суммой.</p>
+        <p class="costcalc__ready" hidden>{t('Дом сдан: покупка всей суммой.', 'Bina teslim edildi: satış peşin.')}</p>
         <dl class="receipt" aria-live="polite">
-          <div><dt>Квартира</dt><dd class="num" data-out="price">—</dd></div>
-          <div><dt>Налог на регистрацию права (tapu), 4%<small>часто делят с продавцом пополам</small></dt><dd class="num" data-out="tapu">—</dd></div>
-          <div><dt>Нотариус, перевод, оценка, страховка, 1–2%</dt><dd class="num" data-out="fees">—</dd></div>
-          <div class="receipt__total"><dt>Итого</dt><dd class="num" data-out="total">—</dd></div>
+          <div><dt>{t('Квартира', 'Daire')}</dt><dd class="num" data-out="price">—</dd></div>
+          <div><dt>{t('Налог на регистрацию права (tapu), 4%', 'Tapu harcı, %4')}<small>{t('часто делят с продавцом пополам', 'çoğu zaman satıcıyla yarı yarıya ödenir')}</small></dt><dd class="num" data-out="tapu">—</dd></div>
+          <div><dt>{t('Нотариус, перевод, оценка, страховка, 1–2%', 'Noter, tercüme, ekspertiz, sigorta, %1–2')}</dt><dd class="num" data-out="fees">—</dd></div>
+          <div class="receipt__total"><dt>{t('Итого', 'Toplam')}</dt><dd class="num" data-out="total">—</dd></div>
         </dl>
         <div class="plan" hidden>
-          <p class="plan__h">Рассрочка от застройщика, пока дом строится</p>
+          <p class="plan__h">{t('Рассрочка от застройщика, пока дом строится', 'İnşaat sürerken müteahhitten taksit')}</p>
           <div class="plan__bar" aria-hidden="true"><span></span><span></span></div>
-          <p class="plan__nums">Сейчас 30%: <b class="num" data-out="down">—</b> · До сдачи: <b class="num" data-out="rest">—</b></p>
-          <p class="plan__fine">Остаток частями до 36 месяцев. Точный график даёт застройщик, пришлём до брони.</p>
+          <p class="plan__nums">{t('Сейчас 30%', 'Şimdi %30')}: <b class="num" data-out="down">—</b> · {t('До сдачи', 'Teslime kadar')}: <b class="num" data-out="rest">—</b></p>
+          <p class="plan__fine">{t('Остаток частями до 36 месяцев. Точный график даёт застройщик, пришлём до брони.', 'Kalan tutar 36 aya kadar taksitle. Kesin ödeme planını müteahhit verir, rezervasyondan önce göndeririz.')}</p>
         </div>
-        <a class="btn btn--wa btn--block" data-calc-send href="{WA}">{icon('wa')}Прислать расчёт в WhatsApp</a>
-        <p class="costcalc__fine">Расчёт примерный, в валюте, выбранной вверху страницы. Подключение воды и света оплачивается по счёту.</p>
+        <a class="btn btn--wa btn--block" data-calc-send href="{WA}">{icon('wa')}{t('Прислать расчёт в WhatsApp', 'Hesabı WhatsApp’tan isteyin')}</a>
+        <p class="costcalc__fine">{t('Расчёт примерный, в евро. Подключение воды и света оплачивается по счёту.', 'Hesap yaklaşıktır, euro cinsindendir. Su ve elektrik bağlantısı faturaya göre ödenir.')}</p>
       </div>
     </div>
   </section>"""
@@ -524,7 +625,11 @@ def build_index() -> str:
         return sum(1 for x in LOTS if pred(x))
 
     cheapest: dict = min(LOTS, key=lambda x: x["eur"])
-    hero_caption: str = f'<figcaption class="hero__cap">{HERO_PHOTO_PLACE}, фото агентства</figcaption>' if HERO_PHOTO_PLACE else ""
+    hp = HERO_PHOTO
+    hero_caption: str = (
+        f'<figcaption class="hero__cap">{t(hp["place"], hp["place_tr"])} · {t("фото", "fotoğraf")}: '
+        f'<a href="{hp["source"]}">{hp["author"]}</a>, <a href="{hp["license_url"]}">{hp["license"]}</a></figcaption>'
+    )
 
     cards = "".join(card(x, hidden=i >= 6) for i, x in enumerate(LOTS))
     cost_html: str = cost_section()
@@ -532,40 +637,59 @@ def build_index() -> str:
     # Showcase tabs: status, the two districts with the most listings, and the former hero presets
     top_d: list[str] = sorted(DNAME, key=lambda k: -district_stats(k)[0])[:2]
     tabs: list[tuple[str, str, int]] = [
-        ("all", "Все", N_ALL),
-        ("ready", "Дом сдан", cnt(lambda x: x["st"] == "ready")),
-        ("build", "Строятся", cnt(lambda x: x["st"] == "build")),
+        ("all", t("Все", "Tümü"), N_ALL),
+        ("ready", t("Дом сдан", "Teslim edildi"), cnt(lambda x: x["st"] == "ready")),
+        ("build", t("Строятся", "İnşaat hâlinde"), cnt(lambda x: x["st"] == "build")),
         *[(f"d:{k}", DNAME[k], district_stats(k)[0]) for k in top_d],
-        ("cheap", "До 50 000 €", cnt(lambda x: x["eur"] <= 50000)),
-        ("vnzh", "Для ВНЖ", cnt(lambda x: x["usd"] >= 200000)),
-        ("sea", "До 200 м до моря", cnt(lambda x: x["sea"] <= 200)),
+        ("cheap", t(f"До {eur(50000)}", f"{eur(50000)}’ya kadar"), cnt(lambda x: x["eur"] <= 50000)),
+        ("vnzh", t("Для ВНЖ", "Oturma izni için"), cnt(lambda x: x["usd"] >= 200000)),
+        ("sea", t(f"До 200{NB}м до моря", f"Denize 200{NB}m’ye kadar"), cnt(lambda x: x["sea"] <= 200)),
     ]
     tabs_html: str = "".join(
-        f'<button class="chip" type="button" data-tab="{k}" aria-pressed="{"true" if k == "all" else "false"}">{t} <span class="chip__n num">{n}</span></button>'
-        for k, t, n in tabs if n
+        f'<button class="chip" type="button" data-tab="{k}" aria-pressed="{"true" if k == "all" else "false"}">{label} <span class="chip__n num">{n}</span></button>'
+        for k, label, n in tabs if n
     )
 
-    steps = [
-        ("Подбор", ["Удалённо", "1–2 дня"], "3–5 объектов с видео и расчётом расходов."),
-        ("Показ", ["Удалённо или в Мерсине"], "По видеосвязи с объекта или вживую, несколько объектов за день."),
-        ("Бронь и проверка", ["Удалённо"], "Задаток снимает объект с продажи. Адвокат проверяет собственника, долги и разрешение на стройку."),
-        ("Договор и оплата", ["Удалённо"], "Договор на русском и турецком. Оплата переводом на счёт продавца или застройщика."),
-        ("Оформление tapu", ["В Мерсине или по доверенности"], "Tapu, свидетельство о собственности, выдаёт кадастр. Можно по доверенности."),
-        ("После покупки", ["Удалённо"], "Свет, вода, интернет, мебель, арендаторы и документы на ВНЖ."),
+    remote: str = t("Удалённо", "Uzaktan")
+    # (title, [(where, done remotely)], text)
+    steps: list[tuple[str, list[tuple[str, bool]], str]] = [
+        (t("Подбор", "Seçim"), [(remote, True), (t("1–2 дня", "1–2 gün"), True)],
+         t("3–5 объектов с видео и расчётом расходов.", "Video ve masraf hesabıyla 3–5 ilan.")),
+        (t("Показ", "Gösterim"), [(t("Удалённо или в Мерсине", "Uzaktan veya Mersin’de"), True)],
+         t("По видеосвязи с объекта или вживую, несколько объектов за день.", "Daireden görüntülü görüşmeyle ya da yerinde, bir günde birkaç daire.")),
+        (t("Бронь и проверка", "Rezervasyon ve kontrol"), [(remote, True)],
+         t("Задаток снимает объект с продажи. Адвокат проверяет собственника, долги и разрешение на стройку.",
+           "Kaparo daireyi satıştan kaldırır. Avukat malik, borç ve yapı ruhsatını kontrol eder.")),
+        (t("Договор и оплата", "Sözleşme ve ödeme"), [(remote, True)],
+         t("Договор на русском и турецком. Оплата переводом на счёт продавца или застройщика.",
+           "Sözleşme Türkçe ve Rusça hazırlanır. Ödeme, satıcının veya müteahhidin hesabına havaleyle yapılır.")),
+        (t("Оформление tapu", "Tapu işlemi"), [(t("В Мерсине или по доверенности", "Mersin’de veya vekâletle"), False)],
+         t("Tapu, свидетельство о собственности, выдаёт кадастр. Можно по доверенности.",
+           "Tapuyu Tapu Müdürlüğü verir. İşlem vekâletle de yapılabilir.")),
+        (t("После покупки", "Satıştan sonra"), [(remote, True)],
+         t("Свет, вода, интернет, мебель, арендаторы и документы на ВНЖ.", "Elektrik, su, internet, mobilya, kiracı ve oturma izni evrakları.")),
     ]
     steps_html = "".join(
-        f"""<li class="step"><h3>{t}</h3><div class="step__where">{''.join(f'<span class="badge {"badge--sea" if "Удал" in w else "badge--build"}">{w}</span>' for w in ws)}</div><p>{p}</p></li>"""
-        for t, ws, p in steps
+        f"""<li class="step"><h3>{title}</h3><div class="step__where">{''.join(f'<span class="badge {"badge--sea" if far else "badge--build"}">{w}</span>' for w, far in ws)}</div><p>{p}</p></li>"""
+        for title, ws, p in steps
     )
 
-    faq = [
-        ("Можно купить, не прилетая в Турцию?", ["Да. Показ по видео, бронь и договор удалённо, tapu по доверенности: её делают у нотариуса с апостилем или в консульстве Турции. Лично нужно только подать на ВНЖ."]),
-        ("Дают ли ВНЖ за покупку квартиры?", ["Право подать на ВНЖ даёт квартира от 200 000 $ по официальной оценке. Решает миграционная служба. Часть кварталов закрыта для иностранцев, адрес проверяем до брони."]),
-        ("Как перевести деньги из России?", ["Способы зависят от банка и суммы и часто меняются. До брони расскажем, как платят наши клиенты сейчас. Деньги всегда идут на счёт продавца или застройщика."]),
-        ("Что если застройщик не достроит дом?", ["До брони проверяем разрешение на стройку и права на землю. В договор вносим срок сдачи и штраф за задержку. Покажем сданные дома застройщика."]),
+    faq: list[tuple[str, list[str]]] = [
+        (t("Можно купить, не прилетая в Турцию?", "Türkiye’ye gelmeden satın alabilir miyim?"),
+         [t("Да. Показ по видео, бронь и договор удалённо, tapu по доверенности: её делают у нотариуса с апостилем или в консульстве Турции. Лично нужно только подать на ВНЖ.",
+            "Evet. Gösterim videoyla, rezervasyon ve sözleşme uzaktan, tapu işlemi vekâletle yapılır. Vekâletname apostilli olarak noterde ya da Türk konsolosluğunda düzenlenir. Şahsen yalnızca oturma izni başvurusu için gelmeniz gerekir.")]),
+        (t("Дают ли ВНЖ за покупку квартиры?", "Daire alarak oturma izni alınabilir mi?"),
+         [t("Право подать на ВНЖ даёт квартира от 200 000 $ по официальной оценке. Решает миграционная служба. Часть кварталов закрыта для иностранцев, адрес проверяем до брони.",
+            "Resmî değerlemede 200.000 $ ve üzeri olan bir daire, oturma izni başvurusu hakkı verir. Kararı Göç İdaresi verir. Bazı mahalleler yabancılara kapalıdır, adresi rezervasyondan önce kontrol ederiz.")]),
+        (t("Как перевести деньги из России?", "Yurt dışından ödeme nasıl yapılır?"),
+         [t("Способы зависят от банка и суммы и часто меняются. До брони расскажем, как платят наши клиенты сейчас. Деньги всегда идут на счёт продавца или застройщика.",
+            "Yöntemler bankaya ve tutara göre değişir ve sık sık güncellenir. Rezervasyondan önce müşterilerimizin şu anda nasıl ödediğini anlatırız. Para her zaman satıcının veya müteahhidin hesabına gider.")]),
+        (t("Что если застройщик не достроит дом?", "Müteahhit binayı bitirmezse ne olur?"),
+         [t("До брони проверяем разрешение на стройку и права на землю. В договор вносим срок сдачи и штраф за задержку. Покажем сданные дома застройщика.",
+            "Rezervasyondan önce yapı ruhsatını ve arsa haklarını kontrol ederiz. Sözleşmeye teslim tarihini ve gecikme cezasını yazdırırız. Müteahhidin teslim ettiği binaları gösteririz.")]),
     ]
     if AGENCY["fee"]:
-        faq.append(("Сколько стоят ваши услуги?", [AGENCY["fee"]]))
+        faq.append((t("Сколько стоят ваши услуги?", "Hizmet bedeliniz ne kadar?"), [AGENCY["fee"]]))
     faq_cols = ["", ""]
     for i, (q, ps) in enumerate(faq):
         body = "".join(f"<p>{p}</p>" for p in ps)
@@ -573,33 +697,43 @@ def build_index() -> str:
 
     lead_direct = f"""
           {tg_btn()}
-          <a class="btn btn--ghost-night" href="{PHONE_HREF}">{icon('phone')}Позвонить</a>"""
+          <a class="btn btn--ghost-night" href="{PHONE_HREF}">{icon('phone')}{t('Позвонить', 'Arayın')}</a>"""
 
-    return f"""{head('EXEN Real Estate: квартиры у моря в Мерсине', f'Новостройки с рассрочкой и готовые квартиры в Тедже, Томюке, Аяше, Лимонлу и Давултепе. {N_ALL} объектов от {eur(MIN_EUR)}.')}
+    flats: str = f"{N_ALL} {flats_word(N_ALL)}"
+    hero_sub: str = t(
+        f"<b>{flats}</b> от <b>{price_span(cheapest['eur'])}</b>, от {MIN_SEA}{NB}м до моря",
+        f"<b>{flats}</b>, fiyatlar <b>{price_span(cheapest['eur'])}</b>’dan başlıyor, denize en yakını{NB}{MIN_SEA}{NB}m",
+    )
+    title: str = t("EXEN Real Estate: квартиры у моря в Мерсине", "EXEN Real Estate: Mersin’de denize yakın daireler")
+    desc: str = t(
+        f"Новостройки с рассрочкой и готовые квартиры в Тедже, Томюке, Аяше, Лимонлу и Давултепе. {N_ALL} объектов от {eur(MIN_EUR)}.",
+        f"Tece, Tömük, Ayaş, Limonlu ve Davultepe’de taksitli yeni projeler ve hazır daireler. {N_ALL} ilan, {eur(MIN_EUR)}’dan başlayan fiyatlarla.",
+    )
+    return f"""{head(title, desc)}
 <body class="has-dock">
 {header('home')}
 <main id="main">
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero__grid">
       <div class="hero__text">
-        <h1 id="hero-h">Квартиры у{NB}моря в{NB}Мерсине</h1>
-        <p class="hero__sub"><b>{N_ALL} {flats_word(N_ALL)}</b> от <b>{money_span(cheapest['eur'], cheapest['usd'])}</b>, от {MIN_SEA}{NB}м до моря</p>
+        <h1 id="hero-h">{t(f'Квартиры у{NB}моря в{NB}Мерсине', f'Mersin’de denize yakın daireler')}</h1>
+        <p class="hero__sub">{hero_sub}</p>
         <span class="hero__line" aria-hidden="true"></span>
-        <p class="hero__lead">Покажем каждую по видео до брони. Документы проверяет адвокат, деньги идут только на счёт продавца.</p>
+        <p class="hero__lead">{t('Покажем каждую по видео до брони. Документы проверяет адвокат, деньги идут только на счёт продавца.', 'Her daireyi rezervasyondan önce videoyla gösteririz. Evrakları avukat kontrol eder, para yalnızca satıcının hesabına gider.')}</p>
         <div class="hero__actions">
-          <button class="btn btn--light btn--block" type="button" data-quiz="dialog">Подобрать квартиру за минуту</button>
-          <a class="btn btn--ghost-night btn--block" href="catalog.html">Смотреть все {N_ALL} {flats_word(N_ALL)}</a>
+          <button class="btn btn--light btn--block" type="button" data-quiz="dialog">{t('Подобрать квартиру за минуту', 'Bir dakikada daire bulun')}</button>
+          <a class="btn btn--ghost-night btn--block" href="catalog.html">{t(f'Смотреть все {flats}', f'{N_ALL} dairenin hepsini görün')}</a>
         </div>
         <ul class="hero__assure">
-          <li>{icon('check')}Договор на русском и турецком</li>
-          <li>{icon('check')}Можно купить, не прилетая</li>
+          <li>{icon('check')}{t('Договор на русском и турецком', 'Türkçe ve Rusça sözleşme')}</li>
+          <li>{icon('check')}{t('Можно купить, не прилетая', 'Türkiye’ye gelmeden satın alma')}</li>
         </ul>
       </div>
       <figure class="hero__photo">
         <picture>
-          <img src="img/about-1280.jpg" srcset="img/about-800.jpg 800w, img/about-1280.jpg 1280w, img/about-1800.jpg 1800w"
-               sizes="(min-width: 960px) 58vw, 100vw" width="1800" height="1200" fetchpriority="high" decoding="async"
-               alt="Побережье Мерсина: жилые комплексы с бассейнами у самой воды">
+          <img src="{asset('img/hero-ayas-1280.jpg')}" srcset="{asset('img/hero-ayas-800.jpg')} 800w, {asset('img/hero-ayas-1280.jpg')} 1280w, {asset('img/hero-ayas-1800.jpg')} 1800w, {asset('img/hero-ayas-2400.jpg')} 2400w"
+               sizes="(min-width: 960px) 58vw, 100vw" width="2400" height="1379" fetchpriority="high" decoding="async"
+               alt="{t('Аяш: жилые комплексы у самой воды', 'Ayaş: denizin hemen kıyısındaki siteler')}">
         </picture>
         {hero_caption}
       </figure>
@@ -609,11 +743,11 @@ def build_index() -> str:
   <section class="section" aria-labelledby="show-h">
     <div class="wrap">
       <div class="section__head">
-        <h2 id="show-h">Сейчас в каталоге</h2>
-        <div class="tabs" role="group" aria-label="Показать в подборке">{tabs_html}</div>
+        <h2 id="show-h">{t('Сейчас в каталоге', 'Şu an portföyde')}</h2>
+        <div class="tabs" role="group" aria-label="{t('Показать в подборке', 'Seçkide göster')}">{tabs_html}</div>
       </div>
       <div class="grid" id="showcase" data-lot-src>{cards}</div>
-      <p class="section__more"><a class="btn btn--line" href="catalog.html">Весь каталог, {N_ALL} {objects_word(N_ALL)} {icon('chev', 'icon icon--sm')}</a></p>
+      <p class="section__more"><a class="btn btn--line" href="catalog.html">{t(f'Весь каталог, {N_ALL} {objects_word(N_ALL)}', f'Tüm ilanlar ({N_ALL})')} {icon('chev', 'icon icon--sm')}</a></p>
     </div>
   </section>
 
@@ -622,8 +756,8 @@ def build_index() -> str:
   <section class="navy" id="quiz" aria-labelledby="quiz-h">
     <div class="wrap quizband">
       <div class="quizband__intro">
-        <h2 id="quiz-h">Подберём квартиру под вашу цель</h2>
-        <p>5 вопросов. Подходящие квартиры с ценами появятся сразу, без телефона.</p>
+        <h2 id="quiz-h">{t('Подберём квартиру под вашу цель', 'Hedefinize uygun daireyi bulalım')}</h2>
+        <p>{t('5 вопросов. Подходящие квартиры с ценами появятся сразу, без телефона.', '5 soru. Uygun daireler fiyatlarıyla hemen görünür, telefon numarası gerekmez.')}</p>
       </div>
       <div class="quiz quiz--inline" data-quiz-root></div>
     </div>
@@ -634,16 +768,16 @@ def build_index() -> str:
   <section class="section" id="visit" aria-labelledby="visit-h">
     <div class="wrap">
       <figure class="visit visit--wide">
-        <img src="img/p6-800.jpg" srcset="img/p6-800.jpg 800w, img/p6-1400.jpg 1400w" sizes="(min-width: 1280px) 1240px, 100vw"
-             width="1400" height="933" loading="lazy" decoding="async" alt="Новые жилые комплексы на побережье Мерсина, вид сверху">
+        <img src="{asset('img/p6-800.jpg')}" srcset="{asset('img/p6-800.jpg')} 800w, {asset('img/p6-1400.jpg')} 1400w" sizes="(min-width: 1280px) 1240px, 100vw"
+             width="1400" height="933" loading="lazy" decoding="async" alt="{t('Новые жилые комплексы на побережье Мерсина, вид сверху', 'Mersin sahilinde yeni siteler, havadan görünüm')}">
         <figcaption>
-          <h2 id="visit-h">Инвест-тур в Мерсин</h2>
+          <h2 id="visit-h">{t('Инвест-тур в Мерсин', 'Mersin’e yatırım turu')}</h2>
           <ul class="visit__list">
-            <li>{icon('check', 'icon icon--sm')}Планируем поездку под ваш бюджет и цель</li>
-            <li>{icon('check', 'icon icon--sm')}Показываем отобранные квартиры вживую</li>
-            <li>{icon('check', 'icon icon--sm')}Консультация по районам, документам и ВНЖ</li>
+            <li>{icon('check', 'icon icon--sm')}{t('Планируем поездку под ваш бюджет и цель', 'Geziyi bütçenize ve hedefinize göre planlıyoruz')}</li>
+            <li>{icon('check', 'icon icon--sm')}{t('Показываем отобранные квартиры вживую', 'Seçilen daireleri yerinde gösteriyoruz')}</li>
+            <li>{icon('check', 'icon icon--sm')}{t('Консультация по районам, документам и ВНЖ', 'Bölgeler, evraklar ve oturma izni için danışmanlık')}</li>
           </ul>
-          <a class="btn btn--light" href="{wa_link('Здравствуйте! Хочу приехать в инвест-тур в Мерсин. Расскажите об условиях.')}">{icon('wa')}Узнать условия в WhatsApp</a>
+          <a class="btn btn--light" href="{wa_link(t('Здравствуйте! Хочу приехать в инвест-тур в Мерсин. Расскажите об условиях.', 'Merhaba! Mersin’e yatırım turuna gelmek istiyorum. Koşulları anlatır mısınız?'))}">{icon('wa')}{t('Узнать условия в WhatsApp', 'Koşulları WhatsApp’tan öğrenin')}</a>
         </figcaption>
       </figure>
     </div>
@@ -653,8 +787,8 @@ def build_index() -> str:
     <div class="wrap">
       <div class="section__head">
         <div>
-          <h2 id="steps-h">Как купить квартиру</h2>
-          <p class="section__note">Почти всё можно сделать удалённо.</p>
+          <h2 id="steps-h">{t('Как купить квартиру', 'Daire nasıl satın alınır')}</h2>
+          <p class="section__note">{t('Почти всё можно сделать удалённо.', 'Neredeyse her adım uzaktan yapılabilir.')}</p>
         </div>
       </div>
       <ol class="steps">{steps_html}</ol>
@@ -663,7 +797,7 @@ def build_index() -> str:
 
   <section class="section" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
-      <div class="section__head"><div><h2 id="faq-h">Частые вопросы</h2><p class="section__note">Не нашли ответ? <a href="{WA}">Спросите в WhatsApp</a></p></div></div>
+      <div class="section__head"><div><h2 id="faq-h">{t('Частые вопросы', 'Sıkça sorulan sorular')}</h2><p class="section__note">{t('Не нашли ответ?', 'Cevabı bulamadınız mı?')} <a href="{WA}">{t('Спросите в WhatsApp', 'WhatsApp’tan sorun')}</a></p></div></div>
       <div class="faq"><div>{faq_cols[0]}</div><div>{faq_cols[1]}</div></div>
     </div>
   </section>
@@ -671,15 +805,15 @@ def build_index() -> str:
   <section class="navy" id="lead" aria-labelledby="lead-h">
     <div class="wrap lead">
       <div>
-        <h2 id="lead-h">Пришлём 3–5 вариантов под ваш бюджет</h2>
+        <h2 id="lead-h">{t('Пришлём 3–5 вариантов под ваш бюджет', 'Bütçenize uygun 3–5 seçenek gönderelim')}</h2>
         <ul class="lead__list">
-          <li>{icon('video')}<span>Видео с каждого объекта</span></li>
-          <li>{icon('doc')}<span>Полная стоимость с налогами</span></li>
-          <li>{icon('key')}<span>Ответ про ВНЖ</span></li>
+          <li>{icon('video')}<span>{t('Видео с каждого объекта', 'Her daireden video')}</span></li>
+          <li>{icon('doc')}<span>{t('Полная стоимость с налогами', 'Vergiler dahil toplam maliyet')}</span></li>
+          <li>{icon('key')}<span>{t('Ответ про ВНЖ', 'Oturma izni hakkında bilgi')}</span></li>
         </ul>
         <div class="lead__direct">{lead_direct}</div>
       </div>
-      {lead_form('lead', 'Заявка на подбор')}
+      {lead_form('lead', t('Заявка на подбор', 'Daire seçimi talebi'))}
     </div>
   </section>
 </main>
@@ -688,87 +822,96 @@ def build_index() -> str:
 
 # ---------------------------------------------------------------- catalog.html
 def build_catalog() -> str:
-    chips = f'<span class="districts__label">Район</span><button class="chip" type="button" data-district="all" aria-pressed="true">Все районы <span class="chip__n num">{N_ALL}</span></button>'
+    chips = (f'<span class="districts__label">{t("Район", "Bölge")}</span><button class="chip" type="button" data-district="all" aria-pressed="true">'
+             f'{t("Все районы", "Tüm bölgeler")} <span class="chip__n num">{N_ALL}</span></button>')
     sheet_d = ""
-    for k, n, _ in reversed(DISTRICTS):
+    for k, *_ in reversed(DISTRICTS):
+        n: str = DNAME[k]
         c = district_stats(k)[0]
         chips += f'<button class="chip" type="button" data-district="{k}" aria-pressed="false">{n} <span class="chip__n num">{c}</span></button>'
         sheet_d += f'<label class="opt"><input type="checkbox" name="d" value="{k}"><span>{n} <span class="chip__n num">{c}</span></span></label>'
     cards = "".join(card(x, lazy=i > 2) for i, x in enumerate(LOTS[:6]))
     cards += f"""
-<aside class="insert" aria-label="Подбор вне каталога">
+<aside class="insert" aria-label="{t('Подбор вне каталога', 'Portföy dışı seçim')}">
   <div>
-    <h3>Нет подходящего? Подберём из проектов, которых нет на сайте</h3>
-    <p>Ответьте на 5 вопросов или напишите в WhatsApp, можно голосовым.</p>
+    <h3>{t('Нет подходящего? Подберём из проектов, которых нет на сайте', 'Uygun ilan yok mu? Sitede olmayan projelerden seçelim')}</h3>
+    <p>{t('Ответьте на 5 вопросов или напишите в WhatsApp, можно голосовым.', '5 soruyu yanıtlayın ya da WhatsApp’tan yazın, sesli mesaj da olur.')}</p>
   </div>
   <div class="insert__actions">
-    <button class="btn btn--ink" type="button" data-quiz>{icon('spark')}Подобрать квартиру</button>
+    <button class="btn btn--ink" type="button" data-quiz>{icon('spark')}{t('Подобрать квартиру', 'Daire bul')}</button>
     <a class="btn btn--wa" href="{WA}">{icon('wa')}WhatsApp</a>
   </div>
 </aside>"""
     cards += "".join(card(x) for x in LOTS[6:])
 
-    return f"""{head('Каталог: квартиры у моря в Мерсине, EXEN Real Estate', f'{N_ALL} объектов в Тедже, Томюке, Аяше, Лимонлу и Давултепе: цены, расстояние до моря, статус дома.')}
+    budget_opts: str = "".join(f'<option value="{v}">{eur(v)}</option>' for v in (40000, 60000, 80000, 120000, 200000))
+    sea_opts: str = "".join(f'<option value="{v}">{t(f"до {v} м", f"{v} m’ye kadar")}</option>' for v in (100, 200, 350, 500))
+    found: str = f'<span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span>'
+    title: str = t("Каталог: квартиры у моря в Мерсине, EXEN Real Estate", "İlanlar: Mersin’de denize yakın daireler, EXEN Real Estate")
+    desc: str = t(f"{N_ALL} объектов в Тедже, Томюке, Аяше, Лимонлу и Давултепе: цены, расстояние до моря, статус дома.",
+                  f"Tece, Tömük, Ayaş, Limonlu ve Davultepe’de {N_ALL} ilan: fiyatlar, denize uzaklık, bina durumu.")
+
+    return f"""{head(title, desc)}
 <body class="has-dock">
 {header('catalog')}
 <main id="main">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a>{icon('chev')}<span aria-current="page">Каталог</span></nav>
+    <nav class="crumbs" aria-label="{t('Навигация', 'Sayfa yolu')}"><a href="index.html">{t('Главная', 'Ana sayfa')}</a>{icon('chev')}<span aria-current="page">{t('Каталог', 'İlanlar')}</span></nav>
     <div class="pagehead">
-      <h1>Квартиры в Мерсине</h1>
-      <p><span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span> у моря в пяти районах</p>
+      <h1>{t('Квартиры в Мерсине', 'Mersin’de daireler')}</h1>
+      <p>{t(f'{found} у моря в пяти районах', f'Beş sahil bölgesinde {found}')}</p>
     </div>
-    <div class="districts" id="districts" role="group" aria-label="Районы с запада на восток вдоль моря">{chips}</div>
+    <div class="districts" id="districts" role="group" aria-label="{t('Районы с запада на восток вдоль моря', 'Sahil boyunca batıdan doğuya bölgeler')}">{chips}</div>
   </div>
 
   <div class="filterbar">
     <div class="wrap filterbar__row">
-      <button class="btn btn--line mfilter" type="button" data-open-filters aria-expanded="false" aria-controls="filters">{icon('filter')}Фильтры <span data-active-n></span></button>
-      <form class="filters" id="filters" aria-label="Фильтры каталога" onsubmit="return false" autocomplete="off">
-        <div class="sheet__head"><h2>Фильтры</h2><button class="iconbtn iconbtn--show" type="button" data-close-filters aria-label="Закрыть фильтры">{icon('close')}</button></div>
-        <fieldset class="field sheet__districts"><legend>Район</legend><div class="optset">{sheet_d}</div></fieldset>
-        <fieldset class="field field--seg"><legend>Статус дома</legend>
+      <button class="btn btn--line mfilter" type="button" data-open-filters aria-expanded="false" aria-controls="filters">{icon('filter')}{t('Фильтры', 'Filtreler')} <span data-active-n></span></button>
+      <form class="filters" id="filters" aria-label="{t('Фильтры каталога', 'İlan filtreleri')}" onsubmit="return false" autocomplete="off">
+        <div class="sheet__head"><h2>{t('Фильтры', 'Filtreler')}</h2><button class="iconbtn iconbtn--show" type="button" data-close-filters aria-label="{t('Закрыть фильтры', 'Filtreleri kapat')}">{icon('close')}</button></div>
+        <fieldset class="field sheet__districts"><legend>{t('Район', 'Bölge')}</legend><div class="optset">{sheet_d}</div></fieldset>
+        <fieldset class="field field--seg"><legend>{t('Статус дома', 'Bina durumu')}</legend>
           <div class="seg">
-            <label><input type="radio" name="st" value="any" checked><span>Любой</span></label>
-            <label><input type="radio" name="st" value="ready"><span>Сдан</span></label>
-            <label><input type="radio" name="st" value="build"><span>Строится</span></label>
+            <label><input type="radio" name="st" value="any" checked><span>{t('Любой', 'Tümü')}</span></label>
+            <label><input type="radio" name="st" value="ready"><span>{t('Сдан', 'Hazır')}</span></label>
+            <label><input type="radio" name="st" value="build"><span>{t('Строится', 'İnşaatta')}</span></label>
           </div>
         </fieldset>
-        <fieldset class="field field--seg"><legend>Спальни</legend>
+        <fieldset class="field field--seg"><legend>{t('Спальни', 'Yatak odası')}</legend>
           <div class="seg">
-            <label><input type="radio" name="beds" value="any" checked><span>Все</span></label>
+            <label><input type="radio" name="beds" value="any" checked><span>{t('Все', 'Tümü')}</span></label>
             <label><input type="radio" name="beds" value="1"><span>1</span></label>
             <label><input type="radio" name="beds" value="2"><span>2</span></label>
             <label><input type="radio" name="beds" value="3"><span>3+</span></label>
           </div>
         </fieldset>
-        <label class="field"><span>Бюджет до</span>
-          <select class="select" name="max"><option value="">Любой</option><option value="40000">40 000 €</option><option value="60000">60 000 €</option><option value="80000">80 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
+        <label class="field"><span>{t('Бюджет до', 'En fazla bütçe')}</span>
+          <select class="select" name="max"><option value="">{t('Любой', 'Fark etmez')}</option>{budget_opts}</select>
         </label>
-        <label class="field"><span>До моря</span>
-          <select class="select" name="sea"><option value="">Любое</option><option value="100">до 100 м</option><option value="200">до 200 м</option><option value="350">до 350 м</option><option value="500">до 500 м</option></select>
+        <label class="field"><span>{t('До моря', 'Denize uzaklık')}</span>
+          <select class="select" name="sea"><option value="">{t('Любое', 'Fark etmez')}</option>{sea_opts}</select>
         </label>
-        <label class="field"><span>Сортировка</span>
-          <select class="select" name="sort"><option value="pop">Популярные</option><option value="cheap">Дешевле</option><option value="dear">Дороже</option><option value="ppm">Дешевле за м²</option><option value="sea">Ближе к морю</option></select>
+        <label class="field"><span>{t('Сортировка', 'Sıralama')}</span>
+          <select class="select" name="sort"><option value="pop">{t('Популярные', 'Popüler')}</option><option value="cheap">{t('Дешевле', 'Önce ucuz')}</option><option value="dear">{t('Дороже', 'Önce pahalı')}</option><option value="ppm">{t('Дешевле за м²', 'm² fiyatı düşük')}</option><option value="sea">{t('Ближе к морю', 'Denize en yakın')}</option></select>
         </label>
         <input type="hidden" name="usdmin" value="">
         <div class="sheet__foot">
-          <button class="btn btn--line" type="button" data-reset>Сбросить</button>
-          <button class="btn btn--ink" type="button" data-close-filters><span>Показать <span class="num" data-found>{N_ALL}</span> <span data-found-word>{objects_word(N_ALL)}</span></span></button>
+          <button class="btn btn--line" type="button" data-reset>{t('Сбросить', 'Sıfırla')}</button>
+          <button class="btn btn--ink" type="button" data-close-filters><span>{t(f'Показать {found}', f'<span class="num" data-found>{N_ALL}</span> ilanı göster')}</span></button>
         </div>
       </form>
-      <p class="filterbar__count">Найдено&nbsp;<strong class="num" data-found>{N_ALL}</strong></p>
+      <p class="filterbar__count">{t('Найдено', 'Bulunan')}&nbsp;<strong class="num" data-found>{N_ALL}</strong></p>
     </div>
   </div>
 
   <div class="wrap results">
     <div class="active-row" id="active" aria-live="polite"></div>
     <div class="empty" id="empty">
-      <h2>Под эти фильтры ничего нет</h2>
-      <p>Уберите один из фильтров. Часть проектов ещё не на сайте: их подберём вручную.</p>
-      <div class="empty__actions"><button class="btn btn--line" type="button" data-reset>Сбросить фильтры</button><button class="btn btn--ink" type="button" data-quiz>Подобрать квартиру</button></div>
+      <h2>{t('Под эти фильтры ничего нет', 'Bu filtrelere uygun ilan yok')}</h2>
+      <p>{t('Уберите один из фильтров. Часть проектов ещё не на сайте: их подберём вручную.', 'Filtrelerden birini kaldırın. Bazı projeler henüz sitede yok, onları sizin için ayrıca seçeriz.')}</p>
+      <div class="empty__actions"><button class="btn btn--line" type="button" data-reset>{t('Сбросить фильтры', 'Filtreleri sıfırla')}</button><button class="btn btn--ink" type="button" data-quiz>{t('Подобрать квартиру', 'Daire bul')}</button></div>
     </div>
-    <h2 class="sr-only">Объекты</h2>
+    <h2 class="sr-only">{t('Объекты', 'İlanlar')}</h2>
     <div class="grid" id="results">{cards}</div>
   </div>
   <div class="scrim" id="scrim" hidden></div>
@@ -777,40 +920,42 @@ def build_catalog() -> str:
 
 
 # ---------------------------------------------------------------- obekt-*.html
-ALT_BY_INDEX: list[str] = ["Фото объекта", "Интерьер", "Интерьер", "Вид и планировка", "Комплекс и территория", "Окружение"]
-
-
 def build_object(x: dict) -> str:
     d_name: str = DNAME[x["d"]]
     ppm_e = x["eur"] / x["area"] if x["area"] else None
-    ppm_u = x["usd"] / x["area"] if x["area"] else None
+    m2: str = t("м²", "m²")
     photos = x["photos"]
     n_ph: int = len(photos)
     thumbs = "".join(
-        f'<button type="button" data-src="img/{p["f"]}" aria-current="{"true" if i == 0 else "false"}" aria-label="Фото {i + 1} из {n_ph}"><img src="img/{p["f"]}" width="{p["w"]}" height="{p["h"]}" alt="" loading="lazy" decoding="async"></button>'
+        f'<button type="button" data-src="{asset("img/" + p["f"])}" aria-current="{"true" if i == 0 else "false"}" aria-label="{t("Фото", "Fotoğraf")} {i + 1} / {n_ph}">'
+        f'<img src="{asset("img/" + p["f"])}" width="{p["w"]}" height="{p["h"]}" alt="" loading="lazy" decoding="async"></button>'
         for i, p in enumerate(photos)
     )
-    status_badge: str = '<span class="badge badge--ready">Дом сдан</span>' if x["st"] == "ready" else '<span class="badge badge--build">Строится</span>'
-    status_word: str = "Дом сдан" if x["st"] == "ready" else "Строится"
-    cheapest: str = '<span class="badge badge--sea">Самая низкая цена в каталоге</span>' if x["eur"] == MIN_EUR else ""
-    first_line: str = '<span class="badge badge--sea">Первая линия</span>' if x["sea"] <= 100 else ""
+    badge: str = status_badge(x["st"])
+    status_word: str = status_text(x["st"])
+    cheapest: str = f'<span class="badge badge--sea">{t("Самая низкая цена в каталоге", "Portföydeki en düşük fiyat")}</span>' if x["eur"] == MIN_EUR else ""
+    first_line: str = f'<span class="badge badge--sea">{t("Первая линия", "Denize sıfır")}</span>' if x["sea"] <= 100 else ""
+    code: str = t("Код", "Kod")
 
     closer = sorted([l for l in LOTS if l["sea"] < x["sea"]], key=lambda l: l["sea"])
     ticks = ""
     for m in (0, 100, 200, 350, 500, 800):
         hide = " hide-sm" if m == 350 else ""
-        ticks += f'<span class="seaview__tick{hide}" style="left:{sea_pos(m) if m else "0%"}"><span class="num">{m} м</span></span>'
+        ticks += f'<span class="seaview__tick{hide}" style="left:{sea_pos(m) if m else "0%"}"><span class="num">{m} {t("м", "m")}</span></span>'
     others = "".join(
-        f'<span class="seaview__lot" style="left:{sea_pos(l["sea"])}" title="Код {l["code"]}: {l["sea"]} м"></span>'
+        f'<span class="seaview__lot" style="left:{sea_pos(l["sea"])}" title="{code} {l["code"]}: {l["sea"]} {t("м", "m")}"></span>'
         for l in LOTS if l["code"] != x["code"]
     )
     if not closer:
-        sea_note = f"Ближе всех к морю из {N_ALL} объектов каталога."
+        sea_note = t(f"Ближе всех к морю из {N_ALL} объектов каталога.", f"Portföydeki {N_ALL} ilan içinde denize en yakın olanı.")
     elif len(closer) == 1:
-        sea_note = f"Ближе к морю только код {closer[0]['code']} ({DNAME[closer[0]['d']]}, {closer[0]['sea']} м)."
+        c0 = closer[0]
+        sea_note = t(f"Ближе к морю только код {c0['code']} ({DNAME[c0['d']]}, {c0['sea']} м).",
+                     f"Denize daha yakın olan yalnızca kod {c0['code']} ({DNAME[c0['d']]}, {c0['sea']} m).")
     else:
-        sea_note = f"Ближе к морю {len(closer)} {objects_word(len(closer))} из {N_ALL}, ближайший в {closer[0]['sea']} м."
-    sea_note += " Серые точки: другие объекты."
+        sea_note = t(f"Ближе к морю {len(closer)} {objects_word(len(closer))} из {N_ALL}, ближайший в {closer[0]['sea']} м.",
+                     f"{N_ALL} ilandan {len(closer)} tanesi denize daha yakın, en yakını {closer[0]['sea']} m.")
+    sea_note += t(" Серые точки: другие объекты.", " Gri noktalar diğer ilanlar.")
 
     def sim_score(o: dict) -> float:
         return abs(math.log(o["eur"] / x["eur"])) * 3 + (0 if o["d"] == x["d"] else 1) + abs(o["sea"] - x["sea"]) / 800
@@ -819,79 +964,91 @@ def build_object(x: dict) -> str:
     similar = "".join(card(o) for o in similar_lots)
 
     tapu = x["eur"] * 0.04
-    msg: str = f"Здравствуйте! Интересует объект {x['code']}: {x['t']}."
-    wa_obj: str = wa_link(msg)
-    wa_video: str = wa_link(f"Здравствуйте! Пришлите, пожалуйста, видеообзор объекта {x['code']}: {x['t']}.")
+    wa_obj: str = wa_link(t(f"Здравствуйте! Интересует объект {x['code']}: {x['t']}.", f"Merhaba! {x['code']} kodlu ilanla ilgileniyorum: {x['t']}."))
+    wa_video: str = wa_link(t(f"Здравствуйте! Пришлите, пожалуйста, видеообзор объекта {x['code']}: {x['t']}.",
+                              f"Merhaba! {x['code']} kodlu ilanın video turunu gönderebilir misiniz? {x['t']}."))
 
+    limit: str = usd(200000)
     if x["usd"] >= 200000:
-        permit = f"Подходит для ВНЖ: около {num(x['usd'])}{NB}$ при пороге 200{NB}000{NB}$. Окончательно решает официальная оценка, проверим до брони."
+        permit = t(f"Подходит для ВНЖ: около {usd(x['usd'])} при пороге {limit}. Окончательно решает официальная оценка, проверим до брони.",
+                   f"Oturma iznine uygun: yaklaşık {usd(x['usd'])}, alt sınır {limit}. Son kararı resmî değerleme belirler, rezervasyondan önce kontrol ederiz.")
     else:
-        permit = f"Для ВНЖ не подходит: нужно от 200{NB}000{NB}$. Для жизни, отдыха и аренды подходит."
+        permit = t(f"Для ВНЖ не подходит: нужно от {limit}. Для жизни, отдыха и аренды подходит.",
+                   f"Oturma izni için uygun değil: {limit} ve üzeri gerekir. Oturmak, tatil ve kiraya vermek için uygundur.")
 
-    area_dd = f'{x["area"]} м²' if x["area"] else "уточняем"
-    ppm_dd = money_span(ppm_e, ppm_u, "num", "/м²") if ppm_e else "—"
-    beds_word = plural(x["beds"], "спальня", "спальни", "спален")
+    area_dd = f'{x["area"]} {m2}' if x["area"] else t("уточняем", "netleştiriliyor")
+    ppm_dd = price_span(ppm_e, "num", f"/{m2}") if ppm_e else "—"
     features = "".join(f"<li>{icon('check')}{f}</li>" for f in x["features"])
     c_d, pmin_d, smin_d = district_stats(x["d"])
-    panel_ppm = f'<p class="panel__sub">{money_span(ppm_e, ppm_u, "num", "/м²")}</p>' if ppm_e else ""
-    plan_row = '<dl class="kv more-facts"><div><dt>Рассрочка</dt><dd>от застройщика, график пришлём</dd></div></dl>' if x["st"] == "build" else ""
+    panel_ppm = f'<p class="panel__sub">{price_span(ppm_e, "num", f"/{m2}")}</p>' if ppm_e else ""
+    plan_row = (f'<dl class="kv more-facts"><div><dt>{t("Рассрочка", "Taksit")}</dt><dd>{t("от застройщика, график пришлём", "müteahhitten, ödeme planını göndeririz")}</dd></div></dl>'
+                if x["st"] == "build" else "")
     p0 = photos[0]
+    area_txt: str = f", {x['area']} {m2}" if x["area"] else ""
+    fees: str = f"{num(x['eur'] * 0.01)}–{eur(x['eur'] * 0.02)}"
+    total: str = f"{num(x['eur'] * 1.05)}–{eur(x['eur'] * 1.06)}"
+    district_txt: str = t(
+        f"{d_name}, район {DTOWN[x['d']]}, к западу от центра Мерсина. Здесь {c_d} {objects_word(c_d)} от {eur(pmin_d)}.",
+        f"{d_name}, {DTOWN[x['d']]} ilçesinde, Mersin merkezinin batısında. Burada {c_d} ilan var, fiyatlar {eur(pmin_d)}’dan başlıyor.",
+    )
 
-    meta_area = f'{x["area"]} м², ' if x["area"] else ""
-    meta_desc = f'{x["rooms"]}, {meta_area}{x["sea"]} м до моря, {status_word.lower()}, {d_name}. {eur(x["eur"])}. Код {x["code"]}.'
+    meta_area = f'{x["area"]} {m2}, ' if x["area"] else ""
+    meta_desc = t(f'{x["rooms"]}, {meta_area}{x["sea"]} м до моря, {status_word.lower()}, {d_name}. {eur(x["eur"])}. Код {x["code"]}.',
+                  f'{x["rooms"]}, {meta_area}denize {x["sea"]} m, {status_word.lower()}, {d_name}. {eur(x["eur"])}. Kod {x["code"]}.')
     return f"""{head(f'{x["t"]}, {d_name}: EXEN Real Estate', meta_desc)}
 <body class="has-mbar">
 {header('catalog')}
 <main id="main">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a>{icon('chev')}<a href="catalog.html">Каталог</a>{icon('chev')}<a href="catalog.html?d={x['d']}">{d_name}</a>{icon('chev')}<span aria-current="page">Код {x['code']}</span></nav>
+    <nav class="crumbs" aria-label="{t('Навигация', 'Sayfa yolu')}"><a href="index.html">{t('Главная', 'Ana sayfa')}</a>{icon('chev')}<a href="catalog.html">{t('Каталог', 'İlanlar')}</a>{icon('chev')}<a href="catalog.html?d={x['d']}">{d_name}</a>{icon('chev')}<span aria-current="page">{code} {x['code']}</span></nav>
     <div class="obj-head">
       <h1>{x['t']}</h1>
       <div class="obj-head__meta">
-        {status_badge}
+        {badge}
         {first_line}
         {cheapest}
         <span>{d_name}, {DTOWN[x['d']]}</span>
         {to_sea(x['sea'])}
       </div>
-      <p class="obj-head__price"><strong>{money_span(x['eur'], x['usd'])}</strong> <span class="num">{x['rooms']}{f", {x['area']} м²" if x['area'] else ""}</span></p>
+      <p class="obj-head__price"><strong>{price_span(x['eur'])}</strong> <span class="num">{x['rooms']}{area_txt}</span></p>
     </div>
   </div>
-  <nav class="subnav" aria-label="Разделы страницы">
+  <nav class="subnav" aria-label="{t('Разделы страницы', 'Sayfa bölümleri')}">
     <div class="wrap"><ul>
-      <li><a href="#photos">Фото</a></li><li><a href="#facts">Характеристики</a></li><li><a href="#sea">До моря</a></li><li><a href="#cost">Расходы</a></li><li><a href="#district">Район</a></li><li><a href="#similar">Похожие</a></li>
+      <li><a href="#photos">{t('Фото', 'Fotoğraflar')}</a></li><li><a href="#facts">{t('Характеристики', 'Özellikler')}</a></li><li><a href="#sea">{t('До моря', 'Deniz')}</a></li><li><a href="#cost">{t('Расходы', 'Masraflar')}</a></li><li><a href="#district">{t('Район', 'Bölge')}</a></li><li><a href="#similar">{t('Похожие', 'Benzerleri')}</a></li>
     </ul></div>
   </nav>
 
   <div class="wrap obj">
     <div class="obj__main">
-      <section id="photos" aria-label="Фотографии">
+      <section id="photos" aria-label="{t('Фотографии', 'Fotoğraflar')}">
         <div class="gallery">
-          <figure class="gallery__main" tabindex="0" aria-label="Фото объекта. Нажмите, чтобы открыть на весь экран; стрелки листают">
-            <img id="gallery-main" src="img/{p0['f']}" width="{p0['w']}" height="{p0['h']}" alt="{x['t']}" fetchpriority="high">
-            <button class="gallery__nav gallery__nav--prev" type="button" data-gal="-1" aria-label="Предыдущее фото">{icon('chev')}</button>
-            <button class="gallery__nav gallery__nav--next" type="button" data-gal="1" aria-label="Следующее фото">{icon('chev')}</button>
+          <figure class="gallery__main" tabindex="0" aria-label="{t('Фото объекта. Нажмите, чтобы открыть на весь экран; стрелки листают', 'İlan fotoğrafı. Tam ekran için dokunun, oklarla geçiş yapın')}">
+            <img id="gallery-main" src="{asset('img/' + p0['f'])}" width="{p0['w']}" height="{p0['h']}" alt="{x['t']}" fetchpriority="high">
+            <button class="gallery__nav gallery__nav--prev" type="button" data-gal="-1" aria-label="{t('Предыдущее фото', 'Önceki fotoğraf')}">{icon('chev')}</button>
+            <button class="gallery__nav gallery__nav--next" type="button" data-gal="1" aria-label="{t('Следующее фото', 'Sonraki fotoğraf')}">{icon('chev')}</button>
             <span class="gallery__count num" id="gallery-count">1 / {n_ph}</span>
-            <button class="gallery__close" type="button" data-gal-close aria-label="Закрыть фото">{icon('close')}</button>
+            <button class="gallery__close" type="button" data-gal-close aria-label="{t('Закрыть фото', 'Fotoğrafı kapat')}">{icon('close')}</button>
           </figure>
           <div class="gallery__thumbs">{thumbs}</div>
           <div class="gallery__bar">
-            <a class="textlink" href="{wa_video}">{icon('video', 'icon icon--sm')}Запросить видеообзор</a>
+            <a class="textlink" href="{wa_video}">{icon('video', 'icon icon--sm')}{t('Запросить видеообзор', 'Video tur isteyin')}</a>
           </div>
         </div>
       </section>
 
       <section id="facts" aria-labelledby="facts-h">
-        <h2 id="facts-h">Характеристики</h2>
+        <h2 id="facts-h">{t('Характеристики', 'Özellikler')}</h2>
         <dl class="facts">
-          <div><dt>Цена</dt><dd>{money_span(x['eur'], x['usd'])}</dd></div>
-          <div><dt>Цена за м²</dt><dd>{ppm_dd}</dd></div>
-          <div><dt>Площадь</dt><dd class="num">{area_dd}</dd></div>
-          <div><dt>Планировка</dt><dd>{x['rooms']}, {x['beds']} {beds_word}</dd></div>
-          <div><dt>До моря</dt><dd class="num">{x['sea']} м</dd></div>
-          <div><dt>Статус дома</dt><dd>{status_word}</dd></div>
-          <div><dt>Район</dt><dd>{d_name}</dd></div>
-          <div><dt>Код объекта</dt><dd class="num">{x['code']}</dd></div>
+          <div><dt>{t('Цена', 'Fiyat')}</dt><dd>{price_span(x['eur'])}</dd></div>
+          <div><dt>{t('В долларах', 'Dolar karşılığı')}</dt><dd class="num">≈{NB}{usd(x['usd'])}</dd></div>
+          <div><dt>{t('Цена за м²', 'm² fiyatı')}</dt><dd>{ppm_dd}</dd></div>
+          <div><dt>{t('Площадь', 'Alan')}</dt><dd class="num">{area_dd}</dd></div>
+          <div><dt>{t('Планировка', 'Oda sayısı')}</dt><dd>{x['rooms']}, {beds_text(x['beds'])}</dd></div>
+          <div><dt>{t('До моря', 'Denize uzaklık')}</dt><dd class="num">{x['sea']} {t('м', 'm')}</dd></div>
+          <div><dt>{t('Статус дома', 'Bina durumu')}</dt><dd>{status_word}</dd></div>
+          <div><dt>{t('Район', 'Bölge')}</dt><dd>{d_name}</dd></div>
+          <div><dt>{t('Код объекта', 'İlan kodu')}</dt><dd class="num">{x['code']}</dd></div>
         </dl>
         <div class="prose"><p>{x['desc']}</p></div>
         <ul class="feature-list">{features}</ul>
@@ -899,31 +1056,31 @@ def build_object(x: dict) -> str:
       </section>
 
       <section id="sea" aria-labelledby="sea-h">
-        <h2 id="sea-h">{x['sea']} м до моря</h2>
+        <h2 id="sea-h">{t(f"{x['sea']} м до моря", f"Denize {x['sea']} m")}</h2>
         <div class="seaview">
-          <div class="seaview__chart" role="img" aria-label="Шкала расстояния до моря: этот объект в {x['sea']} метрах от моря">
-            <span class="seaview__sea">Море</span>
+          <div class="seaview__chart" role="img" aria-label="{t(f'Шкала расстояния до моря: этот объект в {x["sea"]} метрах от моря', f'Denize uzaklık ölçeği: bu ilan denize {x["sea"]} metre')}">
+            <span class="seaview__sea">{t('Море', 'Deniz')}</span>
             <span class="seaview__shore"></span>
             {ticks}
             {others}
             <span class="seaview__lot seaview__lot--this" style="left:{sea_pos(x['sea'])}"></span>
-            <span class="seaview__label" style="left:{sea_pos(x['sea'])}">Код {x['code']}, {x['sea']} м</span>
+            <span class="seaview__label" style="left:{sea_pos(x['sea'])}">{code} {x['code']}, {x['sea']} {t('м', 'm')}</span>
           </div>
           <p>{sea_note}</p>
         </div>
       </section>
 
       <section id="cost" aria-labelledby="cost-h">
-        <h2 id="cost-h">Полная стоимость</h2>
+        <h2 id="cost-h">{t('Полная стоимость', 'Toplam maliyet')}</h2>
         <div class="costtable">
           <div class="costbar" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="costbar__legend"><span><i style="background:var(--shore)"></i>Цена квартиры</span><span><i style="background:var(--ink)"></i>Налог на tapu</span><span><i style="background:var(--control)"></i>Оформление</span></div>
+          <div class="costbar__legend"><span><i style="background:var(--shore)"></i>{t('Цена квартиры', 'Daire fiyatı')}</span><span><i style="background:var(--ink)"></i>{t('Налог на tapu', 'Tapu harcı')}</span><span><i style="background:var(--control)"></i>{t('Оформление', 'İşlem masrafları')}</span></div>
           <dl class="kv">
-            <div><dt>Цена квартиры</dt><dd class="num">{eur(x['eur'])}</dd></div>
-            <div><dt>Налог на регистрацию права (tapu), 4%</dt><dd class="num">{eur(tapu)}</dd></div>
-            <div><dt>Оформление: нотариус, перевод, оценка, страховка, 1–2%</dt><dd class="num">{num(x['eur'] * 0.01)}–{eur(x['eur'] * 0.02)}</dd></div>
-            <div><dt>Подключение воды и электричества</dt><dd>разово, по счёту</dd></div>
-            <div class="total"><dt>Итого с расходами</dt><dd class="num">{num(x['eur'] * 1.05)}–{eur(x['eur'] * 1.06)}</dd></div>
+            <div><dt>{t('Цена квартиры', 'Daire fiyatı')}</dt><dd class="num">{eur(x['eur'])}</dd></div>
+            <div><dt>{t('Налог на регистрацию права (tapu), 4%', 'Tapu harcı, %4')}</dt><dd class="num">{eur(tapu)}</dd></div>
+            <div><dt>{t('Оформление: нотариус, перевод, оценка, страховка, 1–2%', 'İşlem masrafları: noter, tercüme, ekspertiz, sigorta, %1–2')}</dt><dd class="num">{fees}</dd></div>
+            <div><dt>{t('Подключение воды и электричества', 'Su ve elektrik bağlantısı')}</dt><dd>{t('разово, по счёту', 'bir kez, faturaya göre')}</dd></div>
+            <div class="total"><dt>{t('Итого с расходами', 'Masraflar dahil toplam')}</dt><dd class="num">{total}</dd></div>
           </dl>
           <p class="note">{icon('info')}<span>{permit}</span></p>
         </div>
@@ -933,37 +1090,37 @@ def build_object(x: dict) -> str:
         <h2 id="district-h">{d_name}</h2>
         <div class="district-card">
           <div class="prose">
-            <p>{d_name}, район {DTOWN[x['d']]}, к западу от центра Мерсина. Здесь {c_d} {objects_word(c_d)} от {eur(pmin_d)}.</p>
+            <p>{district_txt}</p>
           </div>
-          <a class="btn btn--line" href="catalog.html?d={x['d']}">Все объекты: {d_name}</a>
+          <a class="btn btn--line" href="catalog.html?d={x['d']}">{t(f'Все объекты: {d_name}', f'{d_name}: tüm ilanlar')}</a>
         </div>
       </section>
 
       <section id="similar" aria-labelledby="similar-h">
-        <h2 id="similar-h">Похожие квартиры</h2>
+        <h2 id="similar-h">{t('Похожие квартиры', 'Benzer daireler')}</h2>
         <div class="grid">{similar}</div>
       </section>
     </div>
 
-    <aside class="panel" aria-label="Цена и запись на просмотр">
+    <aside class="panel" aria-label="{t('Цена и запись на просмотр', 'Fiyat ve görüntüleme randevusu')}">
       <div class="panel__price">
         <div>
-          <strong>{money_span(x['eur'], x['usd'])}</strong>
+          <strong>{price_span(x['eur'])}</strong>
           {panel_ppm}
         </div>
-        {status_badge}
+        {badge}
       </div>
-      <div class="panel__facts"><span>{x['rooms']}</span>{f'<span class="num">{x["area"]} м²</span>' if x['area'] else ''}{to_sea(x['sea'])}<span class="num">Код {x['code']}</span></div>
-      <h2 class="panel__h">Записаться на просмотр</h2>
-      {lead_form('view', 'Запись на просмотр', x)}
-      <button class="textlink panel__quiz" type="button" data-quiz>{icon('spark', 'icon icon--sm')}Не то? Подобрать другую квартиру</button>
+      <div class="panel__facts"><span>{x['rooms']}</span>{f'<span class="num">{x["area"]} {m2}</span>' if x['area'] else ''}{to_sea(x['sea'])}<span class="num">{code} {x['code']}</span></div>
+      <h2 class="panel__h">{t('Записаться на просмотр', 'Görüntüleme randevusu alın')}</h2>
+      {lead_form('view', t('Запись на просмотр', 'Görüntüleme randevusu'), x)}
+      <button class="textlink panel__quiz" type="button" data-quiz>{icon('spark', 'icon icon--sm')}{t('Не то? Подобрать другую квартиру', 'Aradığınız bu değil mi? Başka daire bulun')}</button>
     </aside>
   </div>
 </main>
-<div class="mbar" aria-label="Быстрая связь">
+<div class="mbar" aria-label="{t('Быстрая связь', 'Hızlı iletişim')}">
   <a class="btn btn--wa" href="{wa_obj}">{icon('wa')}WhatsApp</a>
-  <a class="btn btn--ink" href="#view-form" data-focus-view>Записаться</a>
-  <a class="btn btn--line mbar__call" href="{PHONE_HREF}" aria-label="Позвонить {PHONE}">{icon('phone')}</a>
+  <a class="btn btn--ink" href="#view-form" data-focus-view>{t('Записаться', 'Randevu alın')}</a>
+  <a class="btn btn--line mbar__call" href="{PHONE_HREF}" aria-label="{t('Позвонить', 'Ara')} {PHONE}">{icon('phone')}</a>
 </div>
 {footer(None)}"""
 
@@ -972,12 +1129,11 @@ def build_object(x: dict) -> str:
 def build_data() -> str:
     lots = [
         {"code": x["code"], "t": x["t"], "d": x["d"], "dn": DNAME[x["d"]], "sea": x["sea"], "eur": x["eur"], "usd": x["usd"],
-         "beds": x["beds"], "area": x["area"], "st": x["st"], "href": x["href"], "img": x["img"], "pop": x["pop"]}
+         "beds": x["beds"], "area": x["area"], "st": x["st"], "href": x["href"], "img": asset("img/" + x["img"]), "pop": x["pop"],
+         "view": x["view"]}
         for x in LOTS
     ]
-    # EUR->USD rate behind the listing prices, for a custom amount in the cost block
-    rate: float = round(sum(x["usd"] for x in LOTS) / sum(x["eur"] for x in LOTS), 4)
-    cfg = {"wa": WA_NUM, "tg": TG, "phone": PHONE, "usd_rate": rate, "usd_rate_date": USD_RATE_DATE}
+    cfg = {"wa": WA_NUM, "tg": TG, "phone": PHONE, "lang": LANG}
     return (
         "/* Generated by _tools/build.py from the catalog. Do not edit by hand. */\n"
         f"window.EXEN = {json.dumps({'cfg': cfg, 'lots': lots}, ensure_ascii=False)};\n"
@@ -986,55 +1142,75 @@ def build_data() -> str:
 
 # ---------------------------------------------------------------- politika / 404
 def build_policy() -> str:
-    return f"""{head('Политика конфиденциальности: EXEN Real Estate', 'Как EXEN Real Estate обрабатывает контакты из заявок на сайте.')}
+    title: str = t("Политика конфиденциальности", "Gizlilik politikası")
+    sections: list[tuple[str, str]] = [
+        (t("Какие данные мы получаем", "Hangi verileri alıyoruz"),
+         t("Сообщение, которое вы сами отправили нам в мессенджер: имя, номер и ответы подбора. Сайт не использует рекламные трекеры и не передаёт данные третьим лицам.",
+           "Mesajlaşma uygulamasından bize kendiniz gönderdiğiniz mesaj: adınız, numaranız ve seçim cevaplarınız. Site reklam takip araçları kullanmaz ve verileri üçüncü kişilere aktarmaz.")),
+        (t("Зачем", "Ne için"),
+         t("Чтобы ответить на заявку: прислать подборку объектов, расчёт расходов и договориться о показе. Рассылок не будет.",
+           "Talebinize cevap vermek için: ilan seçkisi ve masraf hesabı göndermek, gösterim ayarlamak. Toplu mesaj gönderilmez.")),
+        (t("Где хранятся", "Nerede saklanır"),
+         t("Сообщение хранится в переписке с менеджером. Ответы подбора до отправки хранятся только в вашем браузере, их можно удалить, очистив данные сайта.",
+           "Mesaj, danışmanla yazışmada saklanır. Seçim cevapları gönderilene kadar yalnızca tarayıcınızda tutulur, site verilerini temizleyerek silebilirsiniz.")),
+        (t("Как удалить данные", "Veriler nasıl silinir"),
+         t(f'Напишите в WhatsApp <a href="{WA}">{PHONE}</a>, и мы удалим переписку и контакт.',
+           f'WhatsApp’tan <a href="{WA}">{PHONE}</a> numarasına yazın, yazışmayı ve kişi kaydını sileriz.')),
+        (t("Кто обрабатывает", "Verileri kim işler"), t("EXEN Real Estate, Мерсин, Турция.", "EXEN Real Estate, Mersin, Türkiye.")),
+    ]
+    body: str = "".join(f"\n  <h2>{h}</h2>\n  <p>{p}</p>" for h, p in sections)
+    return f"""{head(f'{title}: EXEN Real Estate', t('Как EXEN Real Estate обрабатывает контакты из заявок на сайте.', 'EXEN Real Estate’in site talepleriyle gelen iletişim bilgilerini nasıl işlediği.'))}
 <body>
 {header('')}
 <main id="main" class="wrap doc">
-  <nav class="crumbs" aria-label="Навигация"><a href="index.html">Главная</a>{icon('chev')}<span aria-current="page">Политика конфиденциальности</span></nav>
-  <h1>Политика конфиденциальности</h1>
-  <p class="doc__note">Черновик, согласуется с юристом агентства.</p>
-  <h2>Какие данные мы получаем</h2>
-  <p>Сообщение, которое вы сами отправили нам в мессенджер: имя, номер и ответы подбора. Сайт не использует рекламные трекеры и не передаёт данные третьим лицам.</p>
-  <h2>Зачем</h2>
-  <p>Чтобы ответить на заявку: прислать подборку объектов, расчёт расходов и договориться о показе. Рассылок не будет.</p>
-  <h2>Где хранятся</h2>
-  <p>Сообщение хранится в переписке с менеджером. Ответы подбора до отправки хранятся только в вашем браузере, их можно удалить, очистив данные сайта.</p>
-  <h2>Как удалить данные</h2>
-  <p>Напишите в WhatsApp <a href="{WA}">{PHONE}</a>, и мы удалим переписку и контакт.</p>
-  <h2>Кто обрабатывает</h2>
-  <p>EXEN Real Estate, Мерсин, Турция.</p>
+  <nav class="crumbs" aria-label="{t('Навигация', 'Sayfa yolu')}"><a href="index.html">{t('Главная', 'Ana sayfa')}</a>{icon('chev')}<span aria-current="page">{title}</span></nav>
+  <h1>{title}</h1>
+  <p class="doc__note">{t('Черновик, согласуется с юристом агентства.', 'Taslak, ofisin avukatıyla netleştiriliyor.')}</p>{body}
 </main>
 {footer(None)}"""
 
 
 def build_404() -> str:
-    return f"""{head('Страница не найдена: EXEN Real Estate', 'Такой страницы нет.')}
+    return f"""{head(t('Страница не найдена: EXEN Real Estate', 'Sayfa bulunamadı: EXEN Real Estate'), t('Такой страницы нет.', 'Böyle bir sayfa yok.'))}
 <body>
 {header('')}
 <main id="main" class="wrap doc doc--center">
-  <h1>Такой страницы нет</h1>
-  <p>Возможно, объект продан или ссылка устарела.</p>
-  <div class="doc__actions"><a class="btn btn--ink" href="catalog.html">Весь каталог</a><button class="btn btn--line" type="button" data-quiz>Подобрать квартиру</button></div>
+  <h1>{t('Такой страницы нет', 'Böyle bir sayfa yok')}</h1>
+  <p>{t('Возможно, объект продан или ссылка устарела.', 'İlan satılmış ya da bağlantı eskimiş olabilir.')}</p>
+  <div class="doc__actions"><a class="btn btn--ink" href="catalog.html">{t('Весь каталог', 'Tüm ilanlar')}</a><button class="btn btn--line" type="button" data-quiz>{t('Подобрать квартиру', 'Daire bul')}</button></div>
 </main>
 {footer(None)}"""
 
 
 def main() -> None:
-    pages: dict[str, str] = {
-        "index.html": build_index(),
-        "catalog.html": build_catalog(),
-        "politika.html": build_policy(),
-        "404.html": build_404(),
-        "data.js": build_data(),
-    }
-    for x in LOTS:
-        pages[x["href"]] = build_object(x)
-    for old in ROOT.glob("obekt-*.html"):
-        if old.name not in pages:
-            old.unlink()
-    for name, html in pages.items():
-        (ROOT / name).write_text(html, encoding="utf-8")
-    print("wrote", len(pages), "files")
+    written: int = 0
+    for lang, sub in LANG_DIRS.items():
+        set_lang(lang)
+        out: Path = ROOT / sub
+        out.mkdir(exist_ok=True)
+        # (Russian name, Turkish name, builder); the pair feeds the language switch
+        pages: list[tuple[str, str, object]] = [
+            ("index.html", "index.html", build_index),
+            ("catalog.html", "catalog.html", build_catalog),
+            ("politika.html", "politika.html", build_policy),
+        ]
+        for x in LOTS:
+            pages.append((x["i18n"]["ru"]["href"], x["i18n"]["tr"]["href"], lambda x=x: build_object(x)))
+        # GitHub Pages serves only the root 404, so the Turkish pass has none
+        if lang == "ru":
+            pages.append(("404.html", "index.html", build_404))
+        files: dict[str, str] = {"data.js": build_data()}
+        for ru_name, tr_name, build in pages:
+            PAGE.update(ru=ru_name, tr=tr_name)
+            files[ru_name if lang == "ru" else tr_name] = build()
+        stale: str = "obekt-*.html" if lang == "ru" else "ilan-*.html"
+        for old in out.glob(stale):
+            if old.name not in files:
+                old.unlink()
+        for name, html in files.items():
+            (out / name).write_text(html, encoding="utf-8")
+        written += len(files)
+    print("wrote", written, "files")
 
 
 if __name__ == "__main__":
