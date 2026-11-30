@@ -395,3 +395,30 @@ def test_catalog_back_from_object_keeps_district(desk: Page, base: str) -> None:
     desk.wait_for_load_state("networkidle")
     desk.go_back(wait_until="networkidle")
     assert len(visible_prices(desk)) == expected
+
+
+# ---------------------------------------------------------------- v3 hero
+@pytest.mark.parametrize("size", [(390, 844), (360, 740)])
+def test_hero_actions_fit_above_the_dock_on_phone(browser: Browser, base: str, size: tuple[int, int]) -> None:
+    w, h = size
+    ctx, page, _ = open_page(browser, base, "index.html", {"viewport": {"width": w, "height": h}, "is_mobile": True, "has_touch": True})
+    hidden: list[str] = page.evaluate("""() => {
+      const dock = document.querySelector('.dock').getBoundingClientRect().top;
+      return [...document.querySelectorAll('.hero__actions .btn')]
+        .filter(b => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > dock; })
+        .map(b => b.textContent.trim());
+    }""")
+    ctx.close()
+    assert not hidden, f"hero buttons hidden under the dock or off screen: {hidden}"
+
+
+def test_hero_numbers_come_from_the_catalog(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    sub: str = desk.locator(".hero__sub").inner_text().replace("\xa0", " ")
+    lots: list[dict] = desk.evaluate("() => window.EXEN.lots")
+    assert f"{len(lots)} квартир" in sub
+    assert f"{min(l['eur'] for l in lots):,}".replace(",", " ") in sub
+    assert f"от {min(l['sea'] for l in lots)} м до моря" in sub
+    assert desk.locator("#home-search, .presets, .assure").count() == 0
+    desk.locator(".hero [data-quiz]").click()
+    assert desk.locator("#quiz-dialog").is_visible(), "the hero button opens the quiz in a dialog on desktop too"

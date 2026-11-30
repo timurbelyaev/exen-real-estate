@@ -75,6 +75,9 @@ LOTS.sort(key=lambda x: x["pop"])
 BY_CODE: dict[str, dict] = {x["code"]: x for x in LOTS}
 N_ALL: int = len(LOTS)
 MIN_EUR: int = min(x["eur"] for x in LOTS)
+MIN_SEA: int = min(x["sea"] for x in LOTS)
+# District where the hero photo (v1/img/about.jpg) was taken. Unknown until the agency confirms: no caption while empty.
+HERO_PHOTO_PLACE: str = ""
 
 ICONS: dict[str, str] = {
     "phone": '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
@@ -126,6 +129,10 @@ def plural(n: int, one: str, few: str, many: str) -> str:
 
 def objects_word(n: int) -> str:
     return plural(n, "объект", "объекта", "объектов")
+
+
+def flats_word(n: int) -> str:
+    return plural(n, "квартира", "квартиры", "квартир")
 
 
 def money_span(e: float, u: float, cls: str = "num", suffix: str = "") -> str:
@@ -209,7 +216,7 @@ def head(title: str, desc: str, path: str = "") -> str:
 <meta property="og:type" content="website">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="img/hero-cy3-1280.jpg">
+<meta property="og:image" content="img/about-1280.jpg">
 <meta property="og:locale" content="ru_RU">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
@@ -359,21 +366,11 @@ def lead_form(kind: str, title: str, lot: dict | None = None) -> str:
 
 # ---------------------------------------------------------------- index.html
 def build_index() -> str:
-    opts_d = "".join(f'<option value="{k}">{n}</option>' for k, n, _ in DISTRICTS)
-
     def cnt(pred) -> int:
         return sum(1 for x in LOTS if pred(x))
 
-    presets = [
-        ("catalog.html?max=50000", "До 50 000 €", cnt(lambda x: x["eur"] <= 50000)),
-        ("catalog.html?sea=100", "До 100 м до моря", cnt(lambda x: x["sea"] <= 100)),
-        ("catalog.html?st=ready", "Дом сдан", cnt(lambda x: x["st"] == "ready")),
-        ("catalog.html?st=build", "Строятся, рассрочка", cnt(lambda x: x["st"] == "build")),
-        ("catalog.html?usdmin=200000", "Для ВНЖ, от 200 000 $", cnt(lambda x: x["usd"] >= 200000)),
-    ]
-    preset_html = "".join(
-        f'<a class="chip chip--glass" href="{h}">{t} <span class="chip__n num">{n}</span></a>' for h, t, n in presets
-    )
+    cheapest: dict = min(LOTS, key=lambda x: x["eur"])
+    hero_caption: str = f'<figcaption class="hero__cap">{HERO_PHOTO_PLACE}, фото агентства</figcaption>' if HERO_PHOTO_PLACE else ""
 
     # Shoreline with photo stations: west on the left (map orientation), Mersin centre on the right
     stations = ""
@@ -456,39 +453,32 @@ def build_index() -> str:
 <body class="has-dock">
 {header('home')}
 <main id="main">
-  <section class="hero">
-    <picture class="hero__bg">
-      <source media="(max-width: 760px)" srcset="img/hero-cy3-800.jpg">
-      <img src="img/hero-cy3-1280.jpg" width="1280" height="720" alt="" fetchpriority="high">
-    </picture>
-    <div class="wrap hero__in">
-      <h1>Квартиры у моря в Мерсине<span class="sr-only">: </span> <span>{N_ALL} объектов от {num(MIN_EUR)}{NB}€</span></h1>
-      <p class="hero__lead">Новостройки с рассрочкой и готовые квартиры. Покажем по видео и посчитаем все расходы.</p>
-      <form class="search" id="home-search" action="catalog.html" method="get" aria-label="Поиск по каталогу">
-        <label class="field"><span>Район</span>
-          <select class="select" name="d"><option value="">Все районы</option>{opts_d}</select>
-        </label>
-        <label class="field"><span>Бюджет до</span>
-          <select class="select" name="max"><option value="">Любой</option><option value="40000">40 000 €</option><option value="60000">60 000 €</option><option value="80000">80 000 €</option><option value="120000">120 000 €</option><option value="200000">200 000 €</option></select>
-        </label>
-        <label class="field field--st"><span>Статус дома</span>
-          <select class="select" name="st"><option value="">Любой</option><option value="ready">Дом сдан</option><option value="build">Строится</option></select>
-        </label>
-        <button class="btn btn--ink" type="submit"><span>Показать <span class="num" data-count>{N_ALL}</span> <span data-count-word>{objects_word(N_ALL)}</span></span></button>
-      </form>
-      <div class="hero__row">
-        <div class="presets" aria-label="Быстрые подборки">{preset_html}</div>
-        <button class="hero__quiz" type="button" data-quiz>{icon('spark')}<span>Не знаете, что выбрать? <b>Подобрать квартиру</b></span></button>
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <h1 id="hero-h">Квартиры у{NB}моря в{NB}Мерсине</h1>
+        <p class="hero__sub"><b>{N_ALL} {flats_word(N_ALL)}</b> от <b>{money_span(cheapest['eur'], cheapest['usd'])}</b>, от {MIN_SEA}{NB}м до моря</p>
+        <span class="hero__line" aria-hidden="true"></span>
+        <p class="hero__lead">Покажем каждую по видео до брони. Документы проверяет адвокат, деньги идут только на счёт продавца.</p>
+        <div class="hero__actions">
+          <button class="btn btn--light btn--block" type="button" data-quiz="dialog">Подобрать квартиру за минуту</button>
+          <a class="btn btn--ghost-night btn--block" href="catalog.html">Смотреть все {N_ALL} {flats_word(N_ALL)}</a>
+        </div>
+        <ul class="hero__assure">
+          <li>{icon('check')}Договор на русском и турецком</li>
+          <li>{icon('check')}Можно купить, не прилетая</li>
+        </ul>
       </div>
+      <figure class="hero__photo">
+        <picture>
+          <img src="img/about-1280.jpg" srcset="img/about-800.jpg 800w, img/about-1280.jpg 1280w, img/about-1800.jpg 1800w"
+               sizes="(min-width: 960px) 58vw, 100vw" width="1800" height="1200" fetchpriority="high" decoding="async"
+               alt="Побережье Мерсина: жилые комплексы с бассейнами у самой воды">
+        </picture>
+        {hero_caption}
+      </figure>
     </div>
   </section>
-
-  <ul class="wrap assure" aria-label="Как мы работаем">
-    <li>{icon('video')}<span>Показ по видео до брони</span></li>
-    <li>{icon('shield')}<span>Адвокат проверяет документы и долги</span></li>
-    <li>{icon('bank')}<span>Оплата только на счёт продавца</span></li>
-    <li>{icon('doc')}<span>Договор на русском и турецком</span></li>
-  </ul>
 
   <section class="coast" id="coast" aria-labelledby="coast-h">
     <div class="wrap">

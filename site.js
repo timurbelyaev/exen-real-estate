@@ -49,23 +49,6 @@
     return true;
   };
 
-  // Home: search counter
-  const search = $("#home-search");
-  if (search) {
-    const pool = $$("[data-lot-src] .lot");
-    const btnN = $("[data-count]", search);
-    const btnW = $("[data-count-word]", search);
-    const update = () => {
-      const fd = new FormData(search);
-      const f = { d: fd.get("d") ? [fd.get("d")] : [], max: fd.get("max"), st: fd.get("st") || "any" };
-      const n = pool.filter((el) => matches(el, f)).length;
-      btnN.textContent = n;
-      if (btnW) btnW.textContent = objectsWord(n);
-    };
-    search.addEventListener("change", update);
-    update();
-  }
-
   // Home: showcase tabs (first 6 matching)
   const tabs = $$("[data-tab]");
   if (tabs.length) {

@@ -187,8 +187,11 @@
   var lastFocus = null;
   var fromHistory = false;
   function openQuiz(e) {
-    // On the home page, scroll to the inline quiz on wide screens instead of stacking a dialog over it.
-    if (inline && window.matchMedia('(min-width: 980px)').matches && !e.target.closest('.dock')) {
+    // On the home page, scroll to the inline quiz on wide screens instead of stacking a dialog over it,
+    // unless the button asks for the dialog (the hero button, far above the inline quiz).
+    var src = e.target.closest ? e.target.closest('[data-quiz]') : null;
+    var wantsDialog = src && src.getAttribute('data-quiz') === 'dialog';
+    if (inline && !wantsDialog && window.matchMedia('(min-width: 980px)').matches && !e.target.closest('.dock')) {
       inline.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       return;
     }
