@@ -597,9 +597,8 @@ def build_index() -> str:
   <section class="navy" id="quiz" aria-labelledby="quiz-h">
     <div class="wrap quizband">
       <div class="quizband__intro">
-        <h2 id="quiz-h">Подберём квартиру за 6 вопросов</h2>
-        <p>Ответьте, и сразу увидите подходящие квартиры с ценами. Без телефона и регистрации.</p>
-        <figure class="quizband__photo"><img src="img/i3-800.jpg" width="800" height="1422" loading="lazy" decoding="async" alt="Жилые комплексы у моря в Мерсине"></figure>
+        <h2 id="quiz-h">Подберём квартиру под вашу цель</h2>
+        <p>5 вопросов. Подходящие квартиры с ценами появятся сразу, без телефона.</p>
       </div>
       <div class="quiz quiz--inline" data-quiz-root></div>
     </div>
@@ -727,7 +726,7 @@ def build_catalog() -> str:
 <aside class="insert" aria-label="Подбор вне каталога">
   <div>
     <h3>Нет подходящего? Подберём из проектов, которых нет на сайте</h3>
-    <p>Ответьте на 6 вопросов или напишите в WhatsApp, можно голосовым.</p>
+    <p>Ответьте на 5 вопросов или напишите в WhatsApp, можно голосовым.</p>
   </div>
   <div class="insert__actions">
     <button class="btn btn--ink" type="button" data-quiz>{icon('spark')}Подобрать квартиру</button>

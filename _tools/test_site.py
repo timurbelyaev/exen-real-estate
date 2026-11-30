@@ -267,8 +267,6 @@ def answer_quiz(page: Page, scope: str) -> None:
     root.locator(".q-o").nth(0).click()
     root.locator("[data-next]").click()
     page.wait_for_timeout(250)
-    root.locator(".q-o").nth(1).click()
-    page.wait_for_timeout(350)
 
 
 def test_quiz_shows_prices_without_asking_for_contacts(desk: Page, base: str) -> None:
@@ -289,7 +287,7 @@ def test_quiz_shows_prices_without_asking_for_contacts(desk: Page, base: str) ->
 
 def test_quiz_instalment_answers_get_houses_under_construction(desk: Page, base: str) -> None:
     desk.goto(base + "index.html", wait_until="networkidle")
-    desk.evaluate("""localStorage.setItem('exen-quiz-v2', JSON.stringify({i: 6, a: {goal: 'live', budget: '50000-80000', pay: 'inst', rooms: '1', want: [], when: 'q'}}))""")
+    desk.evaluate("""localStorage.setItem('exen-quiz-v3', JSON.stringify({i: 5, a: {goal: 'live', budget: '50000-80000', pay: 'inst', rooms: '1', want: []}}))""")
     desk.reload(wait_until="networkidle")
     codes: list[str] = desk.evaluate("() => [...document.querySelectorAll('#quiz .q-card')].map(a => a.getAttribute('href'))")
     lots: dict = desk.evaluate("() => Object.fromEntries(window.EXEN.lots.map(l => [l.href, l.st]))")
@@ -380,7 +378,7 @@ def test_no_placeholders_outside_the_team_block(name: str) -> None:
 
 def test_quiz_cash_and_ready_house_gets_only_finished_houses(desk: Page, base: str) -> None:
     desk.goto(base + "index.html", wait_until="networkidle")
-    desk.evaluate("""localStorage.setItem('exen-quiz-v2', JSON.stringify({i: 6, a: {goal: 'live', budget: '0-50000', pay: 'cash', rooms: '1', want: ['ready'], when: 'q'}}))""")
+    desk.evaluate("""localStorage.setItem('exen-quiz-v3', JSON.stringify({i: 5, a: {goal: 'live', budget: '0-50000', pay: 'cash', rooms: '1', want: ['ready']}}))""")
     desk.reload(wait_until="networkidle")
     hrefs: list[str] = desk.evaluate("() => [...document.querySelectorAll('#quiz .q-card')].map(a => a.getAttribute('href'))")
     status: dict = desk.evaluate("() => Object.fromEntries(window.EXEN.lots.map(l => [l.href, l.st]))")
@@ -422,3 +420,42 @@ def test_hero_numbers_come_from_the_catalog(desk: Page, base: str) -> None:
     assert desk.locator("#home-search, .presets, .assure").count() == 0
     desk.locator(".hero [data-quiz]").click()
     assert desk.locator("#quiz-dialog").is_visible(), "the hero button opens the quiz in a dialog on desktop too"
+
+
+# ---------------------------------------------------------------- v3 quiz
+def test_quiz_live_counter_follows_hard_conditions(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("localStorage.clear()")
+    desk.reload(wait_until="networkidle")
+    quiz = desk.locator("#quiz .quiz")
+    lots: list[dict] = desk.evaluate("() => window.EXEN.lots")
+    assert f"{len(lots)} из {len(lots)}" in quiz.locator(".q-count").inner_text()
+    quiz.locator('.q-o[data-v="vnzh"]').click()
+    expected: int = sum(1 for l in lots if l["usd"] >= 200000)
+    assert f"{expected} из {len(lots)}" in quiz.locator(".q-count").inner_text()
+    desk.wait_for_timeout(350)
+    quiz.locator('.q-o[data-v="0-50000"]').click()
+    assert "Точных совпадений нет" in quiz.locator(".q-count").inner_text()
+    desk.wait_for_timeout(350)
+    assert "Вопрос 3" in quiz.locator(".q-n").inner_text(), "zero matches must not block the next question"
+
+
+def test_quiz_offers_to_resume_or_restart(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("""localStorage.setItem('exen-quiz-v3', JSON.stringify({i: 2, a: {goal: 'live', budget: '0-50000'}}))""")
+    desk.reload(wait_until="networkidle")
+    quiz = desk.locator("#quiz .quiz")
+    assert "вопросе 3" in quiz.locator(".q-resume").inner_text()
+    quiz.locator("[data-restart]").click()
+    assert "Вопрос 1" in quiz.locator(".q-n").inner_text()
+    assert quiz.locator(".q-resume").count() == 0
+
+
+def test_quiz_timing_is_optional_on_the_send_step(desk: Page, base: str) -> None:
+    desk.goto(base + "index.html", wait_until="networkidle")
+    desk.evaluate("""localStorage.setItem('exen-quiz-v3', JSON.stringify({i: 5, a: {goal: 'live', budget: '50000-80000', pay: 'cash', rooms: '1', want: []}}))""")
+    desk.reload(wait_until="networkidle")
+    quiz = desk.locator("#quiz .quiz")
+    assert "Когда хотите купить" not in unquote(quiz.locator("[data-sent]").get_attribute("href") or "")
+    quiz.locator('[data-when="month"]').click()
+    assert "Когда хотите купить: В ближайший месяц" in unquote(quiz.locator("[data-sent]").get_attribute("href") or "")

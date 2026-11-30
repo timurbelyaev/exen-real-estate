@@ -1,4 +1,4 @@
-/* Selection quiz: six questions, then the matching listings and a pre-filled WhatsApp message.
+/* Selection quiz: five questions with a live match counter, then the matching listings and a pre-filled WhatsApp message.
    Renders into every [data-quiz-root] (inline on the home page and inside the dialog).
    There is no backend yet: the request is handed to WhatsApp with a pre-filled message. */
 (function () {
@@ -6,7 +6,7 @@
   var DATA = window.EXEN || { cfg: { wa: '' }, lots: [] };
   var LOTS = DATA.lots;
   var NB = ' ';
-  var KEY = 'exen-quiz-v2';
+  var KEY = 'exen-quiz-v3';
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -25,50 +25,66 @@
   };
 
   var STEPS = [
-    { id: 'goal', q: 'Для чего покупаете квартиру?', kind: 'img', opts: [
-      { v: 'live', t: 'Переезжаю жить', img: 'o6_1-800.jpg' },
-      { v: 'holiday', t: 'Отдыхать летом', img: 'o2_0-800.jpg' },
-      { v: 'rent', t: 'Сдавать в аренду', img: 'o11_0-800.jpg' },
-      { v: 'vnzh', t: 'Нужен ВНЖ', img: 'o5_0-800.jpg' }] },
-    { id: 'budget', q: 'Какой бюджет рассматриваете?', hint: 'Полная цена квартиры, не первый взнос.', kind: 'list', opts: [
+    { id: 'goal', q: 'Для чего покупаете квартиру?', opts: [
+      { v: 'live', t: 'Переезжаю жить', d: 'круглый год, важны газ, школы, магазины' },
+      { v: 'holiday', t: 'Отдыхать летом', d: 'поближе к морю, бассейн на территории' },
+      { v: 'rent', t: 'Сдавать в аренду', d: 'покажем, где лучше спрос' },
+      { v: 'vnzh', t: 'Нужен ВНЖ', d: 'квартира от 200 000 $ по оценке' }] },
+    { id: 'budget', q: 'Какой бюджет рассматриваете?', hint: 'Полная цена квартиры, не первый взнос.', opts: [
       { v: '0-50000', t: 'До 50 000 €', d: '1+1 в Томюке и Лимонлу' },
       { v: '50000-80000', t: '50 000 – 80 000 €', d: '1+1 и 2+1 в Тедже, новостройки' },
       { v: '80000-150000', t: '80 000 – 150 000 €', d: '2+1 у моря, комплексы с бассейном' },
       { v: '150000-', t: 'Больше 150 000 €', d: 'первая линия, дуплексы, от 200 000 $ можно на ВНЖ' }] },
-    { id: 'pay', q: 'Как планируете платить?', kind: 'list', opts: [
+    { id: 'pay', q: 'Как планируете платить?', opts: [
       { v: 'cash', t: 'Всей суммой сразу', d: 'подойдут готовые квартиры, можно торговаться' },
       { v: 'inst', t: 'В рассрочку от застройщика', d: 'взнос от 15 000 €, остальное частями до 36 месяцев' },
       { v: 'unsure', t: 'Пока не решил', d: 'покажем оба варианта и сравним итоговую цену' }] },
-    { id: 'rooms', q: 'Сколько нужно спален?', hint: '«1+1» значит одна спальня и гостиная с кухней.', kind: 'tiles', opts: [
+    { id: 'rooms', q: 'Сколько нужно спален?', hint: '«1+1» значит одна спальня и гостиная с кухней.', opts: [
       { v: '1', t: '1+1', d: '45–55 м²' },
       { v: '2', t: '2+1', d: '60–90 м²' },
       { v: '3', t: '3+1 и больше', d: 'от 110 м²' },
       { v: 'any', t: 'Не важно', d: 'смотрим по бюджету' }] },
-    { id: 'want', q: 'Что для вас важно?', hint: 'Можно выбрать несколько.', kind: 'multi', opts: [
+    { id: 'want', q: 'Что для вас важно?', multi: true, opts: [
       { v: 'sea', t: 'До моря пешком, до 300 м' },
       { v: 'ready', t: 'Дом уже сдан, можно въезжать' },
       { v: 'pool', t: 'Бассейн и закрытая территория' },
       { v: 'quiet', t: 'Тихо, без шумной набережной' },
       { v: 'view', t: 'Вид на море из окна' },
-      { v: 'city', t: 'Ближе к центру Мерсина' }] },
-    { id: 'when', q: 'Когда хотите купить?', kind: 'list', opts: [
-      { v: 'month', t: 'В ближайший месяц' },
-      { v: 'q', t: 'Через 1–3 месяца' },
-      { v: 'half', t: 'Через полгода или позже' },
-      { v: 'look', t: 'Пока изучаю рынок' }] }
+      { v: 'city', t: 'Ближе к центру Мерсина' }] }
   ];
+  // Timing does not change the picks, so it is an optional detail on the send step, not a question.
+  var WHEN = { id: 'when', q: 'Когда хотите купить?', opts: [
+    { v: 'month', t: 'В ближайший месяц' },
+    { v: 'q', t: 'Через 1–3 месяца' },
+    { v: 'half', t: 'Через полгода и позже' },
+    { v: 'look', t: 'Пока изучаю рынок' }] };
+  var ALL_Q = STEPS.concat([WHEN]);
   var LABEL = {};
-  STEPS.forEach(function (s) { LABEL[s.id] = {}; s.opts.forEach(function (o) { LABEL[s.id][o.v] = o.t; }); });
+  ALL_Q.forEach(function (s) { LABEL[s.id] = {}; s.opts.forEach(function (o) { LABEL[s.id][o.v] = o.t; }); });
 
   function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.a) return s; } catch (e) { /* storage blocked */ } return { i: 0, a: {} }; }
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage blocked */ } }
+  function unfinished(s) { return typeof s.i === 'number' && s.i > 0 && s.i < STEPS.length; }
+  function budget(a) { var b = String(a.budget || '0-').split('-'); return { lo: +b[0] || 0, hi: b[1] ? +b[1] : Infinity }; }
+  function inBudget(p, b) { return p.eur >= b.lo * 0.85 && p.eur <= b.hi * 1.1; }
+
+  // Hard conditions behind the live counter: a listing either can satisfy the answers so far or it cannot.
+  function fits(p, a) {
+    if (a.budget && !inBudget(p, budget(a))) return false;
+    if (a.rooms && a.rooms !== 'any') { var r = +a.rooms; if (!(p.beds === r || (r >= 3 && p.beds >= 3))) return false; }
+    if (a.pay === 'inst' && p.st !== 'build') return false;
+    if ((a.want || []).indexOf('ready') >= 0 && p.st !== 'ready') return false;
+    if (a.goal === 'vnzh' && p.usd < 200000) return false;
+    return true;
+  }
+  function fitCount(a) { return LOTS.filter(function (p) { return fits(p, a); }).length; }
 
   // Score every listing against the answers; budget dominates, the rest nudges the order.
   function match(a) {
-    var b = String(a.budget || '0-').split('-'), lo = +b[0] || 0, hi = b[1] ? +b[1] : Infinity, w = a.want || [];
+    var b = budget(a), w = a.want || [];
     var list = LOTS.map(function (p) {
-      var s = 0, inB = p.eur >= lo * 0.85 && p.eur <= hi * 1.1;
-      if (inB) s += 6; else s -= Math.min(6, Math.abs(p.eur - (p.eur < lo ? lo : hi)) / 15000);
+      var s = 0, inB = inBudget(p, b);
+      if (inB) s += 6; else s -= Math.min(6, Math.abs(p.eur - (p.eur < b.lo ? b.lo : b.hi)) / 15000);
       if (a.rooms && a.rooms !== 'any') { var want = +a.rooms; s += (p.beds === want || (want >= 3 && p.beds >= 3)) ? 3 : -1; }
       if (a.pay === 'inst') s += p.st === 'build' ? 4 : -2;
       if (a.pay === 'cash') s += p.st === 'ready' ? 1 : -2;
@@ -87,8 +103,8 @@
   }
 
   function summary(a) {
-    return STEPS.map(function (s) {
-      var v = a[s.id]; if (v === undefined || (Array.isArray(v) && !v.length)) return '';
+    return ALL_Q.map(function (s) {
+      var v = a[s.id]; if (v === undefined || v === null || (Array.isArray(v) && !v.length)) return '';
       var t = Array.isArray(v) ? v.map(function (x) { return LABEL[s.id][x]; }).join(', ') : LABEL[s.id][v];
       return '• ' + s.q.replace('?', '') + ': ' + t;
     }).filter(Boolean).join('\n');
@@ -96,16 +112,22 @@
   function waHref(text) { return 'https://wa.me/' + DATA.cfg.wa + '?text=' + encodeURIComponent(text); }
 
   function Quiz(root) {
-    this.root = root; this.st = load(); this.busy = false;
+    this.root = root; this.busy = false;
     root.addEventListener('click', this.onClick.bind(this));
-    this.render();
+    this.reload();
   }
-  Quiz.prototype.reload = function () { this.st = load(); this.render(); };
-  Quiz.prototype.go = function (i) { this.st.i = i; save(this.st); this.render(true); sync(this); };
+  Quiz.prototype.reload = function () { this.st = load(); this.resume = unfinished(this.st); this.render(); };
+  Quiz.prototype.go = function (i) { this.st.i = i; this.resume = false; save(this.st); this.render(true); sync(this); };
   Quiz.prototype.head = function (n, label) {
     var pct = Math.round((n - 1) / STEPS.length * 100);
     return '<div class="q-head"><span class="q-n">' + label + '</span><span class="q-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span></div>';
   };
+  Quiz.prototype.countLine = function () {
+    var n = fitCount(this.st.a);
+    if (!n) return 'Точных совпадений нет, покажем ближайшие';
+    return (n === 1 ? 'Подходит' : 'Подходят') + ' <b class="num">' + n + ' из ' + LOTS.length + '</b>';
+  };
+  Quiz.prototype.updateCount = function () { var c = $('.q-count', this.root); if (c) c.innerHTML = this.countLine(); };
   Quiz.prototype.render = function (focus) {
     var st = this.st, html;
     if (st.i === 'done' || st.i >= STEPS.length) html = this.doneView();
@@ -114,21 +136,24 @@
     if (focus) { var h = $('.q-q', this.root); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   };
   Quiz.prototype.stepView = function (s, i) {
-    var a = this.st.a[s.id], multi = s.kind === 'multi';
+    var a = this.st.a[s.id], multi = !!s.multi;
     var opts = s.opts.map(function (o) {
       var on = multi ? (a || []).indexOf(o.v) >= 0 : a === o.v;
-      var inner = s.kind === 'img'
-        ? '<span class="q-ph"><img src="img/' + o.img + '" alt="" loading="lazy" decoding="async" width="800" height="600"></span><span class="q-ot">' + esc(o.t) + '</span>'
-        : '<span class="q-ot">' + esc(o.t) + '</span>' + (o.d ? '<span class="q-od">' + esc(o.d) + '</span>' : '');
       return '<button type="button" class="q-o" role="' + (multi ? 'checkbox' : 'radio') + '" aria-checked="' + on + '" data-v="' + o.v + '">' +
-        (multi ? '<i class="q-box">' + I.check + '</i>' : '') + inner + '</button>';
+        (multi ? '<i class="q-box">' + I.check + '</i>' : '<i class="q-dot"></i>') +
+        '<span class="q-txt"><span class="q-ot">' + esc(o.t) + '</span>' + (o.d ? '<span class="q-od">' + esc(o.d) + '</span>' : '') + '</span></button>';
     }).join('');
     var next = multi ? '<button type="button" class="btn btn--ink" data-next>' + ((a || []).length ? 'Дальше' : 'Дальше без выбора') + I.arr + '</button>'
       : (a ? '<button type="button" class="btn btn--line" data-next>Дальше' + I.arr + '</button>' : '');
-    return this.head(i + 1, 'Вопрос ' + (i + 1) + ' из ' + STEPS.length) +
-      '<h3 class="q-q">' + esc(s.q) + '</h3>' + (s.hint ? '<p class="q-hint">' + esc(s.hint) + '</p>' : '') +
-      '<div class="q-opts q-' + s.kind + '" role="' + (multi ? 'group' : 'radiogroup') + '" aria-label="' + esc(s.q) + '">' + opts + '</div>' +
-      '<div class="q-nav">' + (i > 0 ? '<button type="button" class="q-back" data-back>' + I.back + 'Назад</button>' : '<span class="q-time">6 вопросов, около минуты</span>') + next + '</div>';
+    var resume = this.resume ? '<div class="q-resume"><span>Вы остановились на вопросе ' + (i + 1) + '</span>' +
+      '<span class="q-resume__acts"><button type="button" class="q-link" data-resume>Продолжить</button><span aria-hidden="true">·</span>' +
+      '<button type="button" class="q-link" data-restart>Начать заново</button></span></div>' : '';
+    return resume + this.head(i + 1, 'Вопрос ' + (i + 1) + ' из ' + STEPS.length) +
+      '<h3 class="q-q">' + esc(s.q) + '</h3>' +
+      '<p class="q-how">' + (multi ? 'Можно выбрать несколько' : 'Выберите один вариант') + (s.hint ? '. ' + esc(s.hint) : '') + '</p>' +
+      '<div class="q-opts" role="' + (multi ? 'group' : 'radiogroup') + '" aria-label="' + esc(s.q) + '">' + opts + '</div>' +
+      '<div class="q-nav">' + (i > 0 ? '<button type="button" class="q-back" data-back>' + I.back + 'Назад</button>' : '<span class="q-time">' + STEPS.length + ' вопросов, около минуты</span>') + next + '</div>' +
+      '<p class="q-count" aria-live="polite">' + this.countLine() + '</p>';
   };
   // The answers reach the manager through WhatsApp, which already carries the visitor's number,
   // so the picks are shown right away instead of being locked behind a contact form.
@@ -144,39 +169,55 @@
     return '';
   };
   Quiz.prototype.doneView = function () {
-    var m = match(this.st.a), n = m.top.length, note = this.note(m);
+    var a = this.st.a, m = match(a), n = m.top.length, note = this.note(m);
     var cards = m.top.map(function (p) {
       return '<a class="q-card" href="' + p.href + '"><img src="img/' + p.img + '" alt="" loading="lazy" decoding="async" width="800" height="600">' +
         '<span class="q-cb"><b>' + esc(p.t) + '</b><span>' + esc(p.dn) + ', ' + p.sea + NB + 'м до моря</span><em class="num">' + eur(p.eur) + '</em></span></a>';
+    }).join('');
+    var when = WHEN.opts.map(function (o) {
+      return '<button type="button" class="chip" data-when="' + o.v + '" aria-pressed="' + (a.when === o.v) + '">' + esc(o.t) + '</button>';
     }).join('');
     return '<div class="q-head"><span class="q-n q-ok">' + I.check + 'Подборка готова</span></div>' +
       '<h3 class="q-q" tabindex="-1">' + (m.exact ? 'Подходят ' + n + ' ' + plural(n, 'квартира', 'квартиры', 'квартир') : 'Ближайшие варианты: ' + n) + '</h3>' +
       (note ? '<p class="q-hint">' + esc(note) + '</p>' : '') +
       '<div class="q-cards">' + cards + '</div>' +
       '<div class="q-send"><p>Отправьте подборку менеджеру: пришлёт видео с объектов и расчёт расходов. Текст сообщения уже готов.</p>' +
+      '<div class="q-when" role="group" aria-label="' + WHEN.q + '"><span class="q-when__h">' + WHEN.q + ' <small>необязательно</small></span>' +
+      '<div class="q-chips">' + when + '</div></div>' +
       '<a class="btn btn--wa btn--block" href="' + waHref(this.message(m)) + '" target="_blank" rel="noopener" data-sent>' + I.wa + 'Отправить в WhatsApp</a>' +
       '<a class="btn btn--line btn--block" href="tel:+' + DATA.cfg.wa + '">' + I.call + 'Позвонить</a></div>' +
       '<div class="q-nav"><button type="button" class="q-back" data-back>' + I.back + 'Изменить ответы</button><a class="btn btn--line" href="catalog.html">Весь каталог' + I.arr + '</a></div>';
   };
   Quiz.prototype.onClick = function (e) {
     var t = e.target, st = this.st, self = this;
+    if (t.closest('[data-resume]')) { this.resume = false; this.render(true); return; }
     if (t.closest('[data-back]')) { this.go(typeof st.i === 'number' && st.i < STEPS.length ? Math.max(0, st.i - 1) : STEPS.length - 1); return; }
-    if (t.closest('[data-restart]')) { this.st = { i: 0, a: {} }; save(this.st); this.render(true); sync(this); return; }
-    if (t.closest('[data-next]')) { var s0 = STEPS[st.i]; if (s0.kind === 'multi' && !st.a[s0.id]) st.a[s0.id] = []; this.go(st.i + 1); return; }
+    if (t.closest('[data-restart]')) { this.st = { i: 0, a: {} }; this.resume = false; save(this.st); this.render(true); sync(this); return; }
+    if (t.closest('[data-next]')) { var s0 = STEPS[st.i]; if (s0.multi && !st.a[s0.id]) st.a[s0.id] = []; this.go(st.i + 1); return; }
+    var w = t.closest('[data-when]');
+    if (w) {
+      st.a.when = st.a.when === w.dataset.when ? null : w.dataset.when; save(st);
+      $$('[data-when]', this.root).forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.when === st.a.when)); });
+      $('[data-sent]', this.root).href = waHref(this.message(match(st.a)));
+      return;
+    }
     var o = t.closest('.q-o'); if (!o || typeof st.i !== 'number') return;
     var s = STEPS[st.i];
-    if (s.kind === 'multi') {
+    this.resume = false;
+    if (s.multi) {
       var arr = st.a[s.id] || [], k = arr.indexOf(o.dataset.v);
       if (k >= 0) arr.splice(k, 1); else arr.push(o.dataset.v);
       st.a[s.id] = arr; save(st);
       o.setAttribute('aria-checked', k < 0 ? 'true' : 'false');
       var nb = $('[data-next]', this.root); if (nb) nb.firstChild.textContent = arr.length ? 'Дальше' : 'Дальше без выбора';
+      this.updateCount();
       return;
     }
     st.a[s.id] = o.dataset.v; save(st);
     $$('.q-o', this.root).forEach(function (x) { x.setAttribute('aria-checked', x === o ? 'true' : 'false'); });
-    // short pause so the tap registers visually before the next question replaces it
-    if (!this.busy) { this.busy = true; setTimeout(function () { self.busy = false; self.go(st.i + 1); }, 220); }
+    this.updateCount();
+    // short pause so the tap and the new count register before the next question replaces them
+    if (!this.busy) { this.busy = true; setTimeout(function () { self.busy = false; self.go(st.i + 1); }, 250); }
   };
   var all = $$('[data-quiz-root]').map(function (r) { return new Quiz(r); });
   function sync(src) { all.forEach(function (q) { if (q !== src) q.reload(); }); }

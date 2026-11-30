@@ -42,8 +42,6 @@ def walk_quiz(page: Page, scope: str) -> None:
     root.locator(".q-o").nth(4).click()
     root.locator("[data-next]").click()
     page.wait_for_timeout(300)
-    root.locator(".q-o").nth(1).click()
-    page.wait_for_timeout(450)
 
 
 def main(out: Path) -> None:
