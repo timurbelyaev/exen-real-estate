@@ -569,3 +569,19 @@ def test_desktop_uses_the_width_of_a_large_screen(browser: Browser, base: str) -
     width: float = page.locator(".header .wrap").bounding_box()["width"]
     ctx.close()
     assert width >= 1560, f"content column is only {width}px on a 1920px screen"
+
+
+@pytest.mark.parametrize("width", [390, 1024, 1100, 1200, 1280, 1440, 1920])
+def test_language_switch_stays_in_place_when_the_language_changes(browser: Browser, base: str, width: int) -> None:
+    boxes: list[dict] = []
+    for name in ("catalog.html", "tr/catalog.html"):
+        ctx, page, _ = open_page(browser, base, name, {"viewport": {"width": width, "height": 800}})
+        boxes.append(page.locator(".header .seg--lang").bounding_box())
+        overflow: float = page.evaluate("""() => {
+          const row = document.querySelector('.header__row');
+          const edge = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+          return document.querySelector('.header__tools').getBoundingClientRect().right - edge;
+        }""")
+        ctx.close()
+        assert overflow <= 0.5, f"{name}: header runs {overflow:.0f}px into the gutter at {width}px"
+    assert abs(boxes[0]["x"] - boxes[1]["x"]) < 0.5 and abs(boxes[0]["y"] - boxes[1]["y"]) < 0.5, boxes

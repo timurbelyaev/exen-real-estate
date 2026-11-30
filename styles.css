@@ -999,3 +999,14 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
   .person__photo { aspect-ratio: 1 / 1; object-position: 50% 18%; }
 }
 
+
+/* The language switch sits at the right edge on desktop: the CTA text differs in length between
+   languages, so anything after it would shift when the language changes. */
+@media (min-width: 981px) { .header .seg--lang { order: 9; } }
+/* 981-1180px: the Russian menu plus the CTA do not fit with the phone link; the number stays in the footer */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .header__phone { display: none; }
+  .nav a { padding: 0 7px; }
+}
+@media (min-width: 981px) and (max-width: 1080px) { .header__row { gap: 12px; } }
+@media (max-width: 1280px) { .header__phone span { display: none; } }
