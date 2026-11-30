@@ -25,6 +25,9 @@
   --pine-hover: #115C2A;
   --pine-tint: #E5F4EA;
   --pine-tint-text: #12602C;
+  /* WhatsApp actions: green shifted towards teal, white text 5.2:1 */
+  --wa: #0F7B6C;
+  --wa-hover: #0B6458;
   --error: #B42318;
 
   /* Ink zones */
@@ -128,8 +131,8 @@ button { cursor: pointer; }
 .btn--line:hover { border-color: var(--ink); color: var(--ink); }
 .btn--tg { background: var(--sea); color: #fff; }
 .btn--tg:hover { background: var(--sea-hover); color: #fff; }
-.btn--wa { background: var(--pine); color: #fff; }
-.btn--wa:hover { background: var(--pine-hover); color: #fff; }
+.btn--wa { background: var(--wa); color: #fff; }
+.btn--wa:hover { background: var(--wa-hover); color: #fff; }
 .btn--light { background: var(--night-text); color: var(--ink); }
 .btn--light:hover { background: #DCE4F0; color: var(--ink); }
 .btn--ghost-night { background: transparent; border-color: var(--night-control); color: var(--night-text); }
@@ -489,7 +492,6 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .expert span { color: var(--muted); font-size: var(--t-xs); display: block; }
 .expert a { font-size: var(--t-small); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
 
-.mbar { display: none; }
 @media (max-width: 1020px) {
   .obj { grid-template-columns: 1fr; }
   .panel { position: static; }
@@ -510,16 +512,6 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .district-card { grid-template-columns: 1fr; }
   .seaview__tick span { font-size: 11px; }
   .seaview__tick.hide-sm { display: none; }
-  .mbar {
-    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; gap: 8px; align-items: center;
-    background: var(--paper); border-top: 1px solid var(--hair); box-shadow: var(--shadow-bar);
-    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
-  }
-  .mbar__price { margin-right: auto; line-height: 1.2; }
-  .mbar__price strong { display: block; font-size: 1.0625rem; }
-  .mbar__price span { font-size: var(--t-xs); color: var(--muted); }
-  .mbar .btn { padding: 0 12px; }
-  body.has-mbar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -685,23 +677,6 @@ html.is-locked { overflow: hidden; }
 .doc--center p { margin: 0 auto; }
 .doc__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
 
-/* ---------- Mobile dock ---------- */
-.dock { display: none; }
-@media (max-width: 760px) {
-  .dock {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-    background: var(--paper); border-top: 1px solid var(--hair); box-shadow: var(--shadow-bar);
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-  }
-  .dock a, .dock button {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
-    border: 0; background: none; color: var(--ink-2); font-size: 11px; font-weight: 500; text-decoration: none;
-  }
-  .dock [aria-current="page"] { color: var(--ink); }
-  .dock .dock__wa { color: var(--pine); }
-  body.has-dock { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
-  .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--pine); }
-}
 
 
 
@@ -710,7 +685,7 @@ html.is-locked { overflow: hidden; }
 /* ---------- v2 fixes after the first visual check ---------- */
 .nav a { white-space: nowrap; }
 .nav .nav__wa { display: none; }
-@media (max-width: 980px) { .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--pine); } }
+@media (max-width: 980px) { .nav.is-open .nav__wa { display: inline-flex; gap: 8px; color: var(--wa); } }
 @media (max-width: 1180px) { .header__phone span { display: none; } }
 .panel .form__row { grid-template-columns: minmax(0, 1fr); }
 .panel .optset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -732,11 +707,6 @@ p, dd, li { text-wrap: pretty; }
 .field small { font-size: var(--t-xs); font-weight: 400; color: var(--muted); margin-left: 6px; }
 .active-reset { margin-left: 4px; }
 
-/* Bottom bar labels are readable, also with enlarged system text */
-@media (max-width: 760px) {
-  .dock a, .dock button { font-size: 12px; min-height: 56px; }
-  body.has-dock { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-}
 
 /* Lead form after the tap: the answers stay, a note says what happened */
 .form__done { display: none; }
@@ -752,13 +722,6 @@ p, dd, li { text-wrap: pretty; }
 .panel__h { font-family: var(--f-text); font-size: var(--t-body); font-weight: 600; letter-spacing: 0; }
 .panel__quiz { justify-self: center; }
 
-/* Bottom bar on the object page: two labelled actions and a call button */
-@media (max-width: 760px) {
-  .mbar { gap: 8px; }
-  .mbar .btn { flex: 1 1 0; min-width: 0; padding: 0 10px; min-height: 48px; }
-  .mbar .mbar__call { flex: 0 0 48px; padding: 0; }
-  body.has-mbar { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-}
 
 /* Gallery: bigger counter, tap the photo to open it full screen */
 .gallery__main img { cursor: zoom-in; }
@@ -783,8 +746,7 @@ p, dd, li { text-wrap: pretty; }
 /* Enlarged system text: long words and prices wrap instead of widening the page */
 .visit figcaption { min-width: 0; max-width: 100%; }
 .visit .btn { white-space: normal; text-align: center; max-width: 100%; }
-/* Keep focused fields clear of the fixed bottom bars */
-html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; }
+
 .panel .optset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .panel .opt > span { white-space: nowrap; }
 .panel__quiz { background: none; border: 0; padding: 0 4px; color: var(--sea); font: inherit; font-size: var(--t-small); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -803,8 +765,10 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
 /* =====================================================================
    v3: hero with the coast photo, ink text panel, two actions
    ===================================================================== */
+/* On phones the first screen stops short of the WhatsApp button, so the button never covers the hero actions
+   and the next section peeks out as a hint to scroll */
 :root { --dock-h: 0px; }
-@media (max-width: 760px) { body.has-dock { --dock-h: calc(68px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) { body.has-fab { --dock-h: calc(80px + env(safe-area-inset-bottom)); } }
 .hero {
   position: relative; isolation: isolate; overflow: hidden; color: var(--night-text); background: var(--ink);
   margin: 0 var(--band-inset); border-radius: 0 0 var(--r-lg) var(--r-lg);
@@ -1010,3 +974,31 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
 }
 @media (min-width: 981px) and (max-width: 1080px) { .header__row { gap: 12px; } }
 @media (max-width: 1280px) { .header__phone span { display: none; } }
+
+/* ---------- Round WhatsApp button: the only fixed control on phones ---------- */
+.fab-wa { display: none; }
+@media (max-width: 760px) {
+  .fab-wa {
+    display: inline-flex; align-items: center; justify-content: center; position: fixed; z-index: 45;
+    right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 999px;
+    background: var(--wa); color: #fff; box-shadow: 0 6px 18px rgba(11, 18, 32, 0.24); text-decoration: none;
+  }
+  .fab-wa:hover, .fab-wa:active { background: var(--wa-hover); color: #fff; }
+  .fab-wa .icon { width: 28px; height: 28px; }
+  .fab-wa:focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; }
+  /* Fullscreen photos and the open filter sheet need the corner */
+  .is-locked .fab-wa, body:has(.filters.is-open) .fab-wa { display: none; }
+  /* The end of the page stays reachable beside the button */
+  body.has-fab { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  html:has(body.has-fab) { scroll-padding-bottom: 88px; }
+}
+/* The photo's left part holds the harbour and the coastline */
+@media (min-width: 960px) { .hero__photo img { object-position: 30% 50%; } }
+
+@media (max-width: 760px) {
+  /* The label would push the icons under the round button on the first screen */
+  .hero__social p { display: none; }
+  .fab-wa { transition: opacity 0.2s var(--ease), transform 0.2s var(--ease); }
+  /* A form that already sends to WhatsApp is on screen: the button would only cover its controls */
+  .fab-wa.is-away { opacity: 0; transform: scale(0.8); pointer-events: none; }
+}

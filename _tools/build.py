@@ -89,12 +89,11 @@ DISTRICTS: list[tuple[str, str, str, str, str]] = [
 DNAME: dict[str, str] = {}
 DTOWN: dict[str, str] = {}
 
-# Hero photo: Burçlar Sitesi in Ayaş, Zeynel Cebeci, Wikimedia Commons, CC BY-SA 4.0 (cropped, light contrast).
-# The licence requires the credit next to the photo.
+# Hero photo: aerial view of the Mersin coast with a harbour, supplied by the client (04_FRONT_IMG_1354.jpg).
+# A caption is shown only when an author is set (a licence that requires credit) or the place is confirmed.
 HERO_PHOTO: dict[str, str] = {
-    "place": "Аяш", "place_tr": "Ayaş", "author": "Zeynel Cebeci",
-    "source": "https://commons.wikimedia.org/wiki/File:Aya%C5%9F,_Erdemli_14.jpg",
-    "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "file": "hero-front", "width": "1919", "height": "1018", "sizes": "800,1280,1919",
+    "place": "", "place_tr": "", "author": "", "source": "", "license": "", "license_url": "",
 }
 
 LOTS: list[dict] = [
@@ -332,7 +331,7 @@ def head(title: str, desc: str) -> str:
 <meta property="og:type" content="website">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="{asset('img/hero-ayas-1280.jpg')}">
+<meta property="og:image" content="{asset(f"img/{HERO_PHOTO['file']}-1280.jpg")}">
 <meta property="og:locale" content="{t('ru_RU', 'tr_TR')}">{alternates}
 <link rel="icon" href="{asset('favicon.svg')}" type="image/svg+xml">
 <link rel="icon" href="{asset('favicon-32.png')}" sizes="32x32">
@@ -394,19 +393,13 @@ def quiz_dialog() -> str:
 </dialog>"""
 
 
-def dock(active: str) -> str:
-    def cls(k: str) -> str:
-        return ' aria-current="page"' if k == active else ""
-    return f"""
-<nav class="dock" aria-label="{t('Быстрые действия', 'Hızlı işlemler')}">
-  <a href="catalog.html"{cls('catalog')}>{icon('grid')}<span>{t('Каталог', 'İlanlar')}</span></a>
-  <button type="button" data-quiz>{icon('spark')}<span>{t('Подобрать', 'Daire bul')}</span></button>
-  <a href="{WA}" class="dock__wa">{icon('wa')}<span>WhatsApp</span></a>
-  <a href="{PHONE_HREF}">{icon('phone')}<span>{t('Позвонить', 'Ara')}</span></a>
-</nav>"""
+def wa_fab(href: str) -> str:
+    """The only fixed control on phones: a round WhatsApp button in the corner."""
+    label: str = t("Написать в WhatsApp", "WhatsApp’tan yazın")
+    return f'<a class="fab-wa" href="{href}" aria-label="{label}" title="{label}">{icon("wa")}</a>'
 
 
-def footer(with_dock: str | None = "home") -> str:
+def footer(wa_href: str = WA) -> str:
     dl = "".join(
         f'<li><a href="catalog.html?d={k}">{DNAME[k]}, {sum(1 for x in LOTS if x["d"] == k)}</a></li>' for k, *_ in DISTRICTS
     )
@@ -458,7 +451,7 @@ def footer(with_dock: str | None = "home") -> str:
     <a href="politika.html">{t('Политика конфиденциальности', 'Gizlilik politikası')}</a>
   </div>
 </footer>
-{dock(with_dock) if with_dock else ''}
+{wa_fab(wa_href)}
 {quiz_dialog()}
 <script src="data.js" defer></script>
 <script src="{asset('quiz.js')}" defer></script>
@@ -637,10 +630,19 @@ def build_index() -> str:
 
     cheapest: dict = min(LOTS, key=lambda x: x["eur"])
     hp = HERO_PHOTO
-    hero_caption: str = (
-        f'<figcaption class="hero__cap">{t(hp["place"], hp["place_tr"])} · {t("фото", "fotoğraf")}: '
-        f'<a href="{hp["source"]}">{hp["author"]}</a>, <a href="{hp["license_url"]}">{hp["license"]}</a></figcaption>'
-    )
+    place: str = t(hp["place"], hp["place_tr"])
+    if hp["author"]:
+        hero_caption: str = (
+            f'<figcaption class="hero__cap">{place + " · " if place else ""}{t("фото", "fotoğraf")}: '
+            f'<a href="{hp["source"]}">{hp["author"]}</a>, <a href="{hp["license_url"]}">{hp["license"]}</a></figcaption>'
+        )
+    elif place:
+        hero_caption = f'<figcaption class="hero__cap">{place}, {t("фото агентства", "ofisin fotoğrafı")}</figcaption>'
+    else:
+        hero_caption = ""
+    hero_w: list[str] = hp["sizes"].split(",")
+    hero_file: str = hp["file"]
+    hero_srcset: str = ", ".join(f"{asset('img/' + hero_file + '-' + w + '.jpg')} {w}w" for w in hero_w)
 
     social_links: str = "".join(
         f'<li><a href="{u}" target="_blank" rel="noopener" aria-label="{n}" title="{n}">{icon(i)}</a></li>' for i, n, u in socials()
@@ -729,7 +731,7 @@ def build_index() -> str:
         f"Tece, Tömük, Ayaş, Limonlu ve Davultepe’de taksitli yeni projeler ve hazır daireler. {N_ALL} ilan, {eur(MIN_EUR)}’dan başlayan fiyatlarla.",
     )
     return f"""{head(title, desc)}
-<body class="has-dock">
+<body class="has-fab">
 {header('home')}
 <main id="main">
   <section class="hero" aria-labelledby="hero-h">
@@ -751,9 +753,9 @@ def build_index() -> str:
       </div>
       <figure class="hero__photo">
         <picture>
-          <img src="{asset('img/hero-ayas-1280.jpg')}" srcset="{asset('img/hero-ayas-800.jpg')} 800w, {asset('img/hero-ayas-1280.jpg')} 1280w, {asset('img/hero-ayas-1800.jpg')} 1800w, {asset('img/hero-ayas-2400.jpg')} 2400w"
-               sizes="(min-width: 960px) 58vw, 100vw" width="2400" height="1379" fetchpriority="high" decoding="async"
-               alt="{t('Аяш: жилые комплексы у самой воды', 'Ayaş: denizin hemen kıyısındaki siteler')}">
+          <img src="{asset(f"img/{hp['file']}-1280.jpg")}" srcset="{hero_srcset}"
+               sizes="(min-width: 960px) 58vw, 100vw" width="{hp['width']}" height="{hp['height']}" fetchpriority="high" decoding="async"
+               alt="{t('Побережье Мерсина с высоты: гавань, пляж и жилые кварталы у моря', 'Mersin sahili havadan: liman, plaj ve denize yakın konutlar')}">
         </picture>
         {hero_caption}
       </figure>
@@ -837,7 +839,7 @@ def build_index() -> str:
     </div>
   </section>
 </main>
-{footer('home')}"""
+{footer()}"""
 
 
 # ---------------------------------------------------------------- catalog.html
@@ -872,7 +874,7 @@ def build_catalog() -> str:
                   f"Tece, Tömük, Ayaş, Limonlu ve Davultepe’de {N_ALL} ilan: fiyatlar, denize uzaklık, bina durumu.")
 
     return f"""{head(title, desc)}
-<body class="has-dock">
+<body class="has-fab">
 {header('catalog')}
 <main id="main">
   <div class="wrap">
@@ -936,7 +938,7 @@ def build_catalog() -> str:
   </div>
   <div class="scrim" id="scrim" hidden></div>
 </main>
-{footer('catalog')}"""
+{footer()}"""
 
 
 # ---------------------------------------------------------------- obekt-*.html
@@ -1016,7 +1018,7 @@ def build_object(x: dict) -> str:
     meta_desc = t(f'{x["rooms"]}, {meta_area}{x["sea"]} м до моря, {status_word.lower()}, {d_name}. {eur(x["eur"])}. Код {x["code"]}.',
                   f'{x["rooms"]}, {meta_area}denize {x["sea"]} m, {status_word.lower()}, {d_name}. {eur(x["eur"])}. Kod {x["code"]}.')
     return f"""{head(f'{x["t"]}, {d_name}: EXEN Real Estate', meta_desc)}
-<body class="has-mbar">
+<body class="has-fab">
 {header('catalog')}
 <main id="main">
   <div class="wrap">
@@ -1137,12 +1139,7 @@ def build_object(x: dict) -> str:
     </aside>
   </div>
 </main>
-<div class="mbar" aria-label="{t('Быстрая связь', 'Hızlı iletişim')}">
-  <a class="btn btn--wa" href="{wa_obj}">{icon('wa')}WhatsApp</a>
-  <a class="btn btn--ink" href="#view-form" data-focus-view>{t('Записаться', 'Randevu alın')}</a>
-  <a class="btn btn--line mbar__call" href="{PHONE_HREF}" aria-label="{t('Позвонить', 'Ara')} {PHONE}">{icon('phone')}</a>
-</div>
-{footer(None)}"""
+{footer(wa_obj)}"""
 
 
 # ---------------------------------------------------------------- data.js
@@ -1187,7 +1184,7 @@ def build_policy() -> str:
   <h1>{title}</h1>
   <p class="doc__note">{t('Черновик, согласуется с юристом агентства.', 'Taslak, ofisin avukatıyla netleştiriliyor.')}</p>{body}
 </main>
-{footer(None)}"""
+{footer()}"""
 
 
 def build_404() -> str:
@@ -1199,7 +1196,7 @@ def build_404() -> str:
   <p>{t('Возможно, объект продан или ссылка устарела.', 'İlan satılmış ya da bağlantı eskimiş olabilir.')}</p>
   <div class="doc__actions"><a class="btn btn--ink" href="catalog.html">{t('Весь каталог', 'Tüm ilanlar')}</a><button class="btn btn--line" type="button" data-quiz>{t('Подобрать квартиру', 'Daire bul')}</button></div>
 </main>
-{footer(None)}"""
+{footer()}"""
 
 
 def main() -> None:

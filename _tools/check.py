@@ -82,7 +82,7 @@ def main(out: Path) -> None:
                     walk_quiz(page, "#quiz .quiz")
                     page.locator("#quiz").screenshot(path=str(out / "quiz_done_desk.png"))
                 else:
-                    page.locator(".dock [data-quiz]").click()
+                    page.locator(".hero [data-quiz]").click()
                     page.wait_for_timeout(400)
                     page.screenshot(path=str(out / "quiz_dialog_mob.png"))
                     walk_quiz(page, "#quiz-dialog .quiz")

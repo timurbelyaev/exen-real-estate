@@ -314,8 +314,10 @@ def test_object_page_shows_price_and_contact_without_scrolling(phone: Page, base
       return !!r && r.width > 0 && r.top >= 0 && r.bottom < innerHeight;
     }""")
     assert in_view, "price is not on the first screen of an object page"
-    assert phone.locator(".mbar a[href*='wa.me']").is_visible(), "no one-tap WhatsApp in the bottom bar"
-    assert "WhatsApp" in phone.locator(".mbar a[href*='wa.me']").inner_text(), "the WhatsApp button needs a text label"
+    fab = phone.locator(".fab-wa")
+    assert fab.is_visible(), "no one-tap WhatsApp on the phone"
+    assert "WhatsApp" in (fab.get_attribute("aria-label") or ""), "the round button needs a name"
+    assert "1004" in unquote(fab.get_attribute("href") or ""), "on an object page the message names the listing"
 
 
 # ---------------------------------------------------------------- quiz
@@ -358,7 +360,7 @@ def test_quiz_progress_survives_reload(phone: Page, base: str) -> None:
     phone.goto(base + "catalog.html", wait_until="networkidle")
     phone.evaluate("localStorage.clear()")
     phone.reload(wait_until="networkidle")
-    phone.locator(".dock [data-quiz]").click()
+    phone.locator(".insert [data-quiz]").click()
     dlg = phone.locator("#quiz-dialog")
     for _ in range(2):
         dlg.locator(".q-o").first.click()
@@ -367,7 +369,7 @@ def test_quiz_progress_survives_reload(phone: Page, base: str) -> None:
     assert not dlg.is_visible(), "Esc should close the quiz"
     phone.wait_for_timeout(300)  # closing also steps back in history
     phone.reload(wait_until="networkidle")
-    phone.locator(".dock [data-quiz]").click()
+    phone.locator(".insert [data-quiz]").click()
     assert "3" in dlg.locator(".q-n").inner_text(), "quiz should resume at question 3"
 
 
@@ -394,7 +396,7 @@ def test_quiz_dialog_close_button_is_labelled(phone: Page, base: str) -> None:
 
 def test_phone_back_button_closes_the_quiz(phone: Page, base: str) -> None:
     phone.goto(base + "catalog.html", wait_until="networkidle")
-    phone.locator(".dock [data-quiz]").click()
+    phone.locator(".insert [data-quiz]").click()
     assert phone.locator("#quiz-dialog").is_visible()
     phone.go_back()
     phone.wait_for_timeout(300)
@@ -456,17 +458,18 @@ def test_catalog_back_from_object_keeps_district(desk: Page, base: str) -> None:
 
 # ---------------------------------------------------------------- v3 hero
 @pytest.mark.parametrize("size", [(390, 844), (360, 740)])
-def test_hero_actions_fit_above_the_dock_on_phone(browser: Browser, base: str, size: tuple[int, int]) -> None:
+def test_hero_actions_are_on_screen_and_clear_of_the_whatsapp_button(browser: Browser, base: str, size: tuple[int, int]) -> None:
     w, h = size
     ctx, page, _ = open_page(browser, base, "index.html", {"viewport": {"width": w, "height": h}, "is_mobile": True, "has_touch": True})
     hidden: list[str] = page.evaluate("""() => {
-      const dock = document.querySelector('.dock').getBoundingClientRect().top;
+      const fab = document.querySelector('.fab-wa').getBoundingClientRect();
       return [...document.querySelectorAll('.hero__actions .btn')]
-        .filter(b => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > dock; })
+        .filter(b => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || (r.bottom > fab.top && r.right > fab.left); })
         .map(b => b.textContent.trim());
     }""")
+    assert page.locator(".dock, .mbar").count() == 0, "the bottom bars are replaced by the round button"
     ctx.close()
-    assert not hidden, f"hero buttons hidden under the dock or off screen: {hidden}"
+    assert not hidden, f"hero buttons off screen or under the WhatsApp button: {hidden}"
 
 
 def test_hero_numbers_come_from_the_catalog(desk: Page, base: str) -> None:
@@ -585,3 +588,18 @@ def test_language_switch_stays_in_place_when_the_language_changes(browser: Brows
         ctx.close()
         assert overflow <= 0.5, f"{name}: header runs {overflow:.0f}px into the gutter at {width}px"
     assert abs(boxes[0]["x"] - boxes[1]["x"]) < 0.5 and abs(boxes[0]["y"] - boxes[1]["y"]) < 0.5, boxes
+
+
+
+def test_whatsapp_button_is_phone_only_and_teal(browser: Browser, base: str) -> None:
+    ctx, page, _ = open_page(browser, base, "catalog.html", PHONE_VP)
+    fab = page.locator(".fab-wa")
+    box = fab.bounding_box()
+    assert box and box["width"] == box["height"] == 56, box
+    assert page.evaluate("getComputedStyle(document.querySelector('.fab-wa')).backgroundColor") == "rgb(15, 123, 108)"
+    page.locator("[data-open-filters]").click()
+    assert not fab.is_visible(), "the open filter sheet keeps the corner free"
+    ctx.close()
+    ctx, page, _ = open_page(browser, base, "catalog.html", DESK_VP)
+    assert not page.locator(".fab-wa").is_visible()
+    ctx.close()

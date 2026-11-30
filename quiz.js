@@ -293,7 +293,7 @@
     // unless the button asks for the dialog (the hero button, far above the inline quiz).
     var src = e.target.closest ? e.target.closest('[data-quiz]') : null;
     var wantsDialog = src && src.getAttribute('data-quiz') === 'dialog';
-    if (inline && !wantsDialog && window.matchMedia('(min-width: 980px)').matches && !e.target.closest('.dock')) {
+    if (inline && !wantsDialog && window.matchMedia('(min-width: 980px)').matches) {
       inline.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       return;
     }

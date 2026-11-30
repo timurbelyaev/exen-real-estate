@@ -302,6 +302,18 @@
     });
   }
 
+  // Round WhatsApp button: step aside while a form that itself opens WhatsApp is on screen.
+  const fab = $(".fab-wa");
+  const forms = $$("form[data-lead], #calc-form");
+  if (fab && forms.length && "IntersectionObserver" in window) {
+    const seen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => (en.isIntersecting ? seen.add(en.target) : seen.delete(en.target)));
+      fab.classList.toggle("is-away", seen.size > 0);
+    });
+    forms.forEach((f) => io.observe(f));
+  }
+
   // Lead forms: build the message and open WhatsApp in one tap; WhatsApp carries the visitor's number.
   $$("form[data-lead]").forEach((f) => f.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -322,12 +334,4 @@
     $(".form__done", f).focus();
   }));
 
-  // Object page: the bottom bar's "Записаться" jumps to the viewing form.
-  $$("[data-focus-view]").forEach((a) => a.addEventListener("click", (e) => {
-    const input = $("#view-form input:checked") || $("#view-form input");
-    if (!input) return;
-    e.preventDefault();
-    input.closest("form").scrollIntoView({ block: "center" });
-    input.focus({ preventScroll: true });
-  }));
 })();
