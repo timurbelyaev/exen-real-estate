@@ -60,6 +60,7 @@ AGENCY: dict[str, str] = {
     "reviews_url": "",  # Google Maps card of the agency
     "office_photo": "",  # img/... of the office or its sign
     "fee": "",       # how the agency's services are paid
+    "instagram": "https://www.instagram.com/rashid.mersin.investor/",
     "youtube": "https://www.youtube.com/@rashid.mersin.investor",
     "tiktok": "https://www.tiktok.com/@rashid.mersin.investor",
 }
@@ -173,7 +174,17 @@ ICONS: dict[str, str] = {
     "grid": '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
     "pin": '<path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     "arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    "instagram": '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17.3 6.7h.01"/>',
+    "youtube": '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.4v5.2l4.4-2.6z"/>',
+    "tiktok": '<path d="M13.5 3.5v11a3.5 3.5 0 1 1-3.5-3.5"/><path d="M13.5 3.5c.5 2.7 2.3 4.4 5 4.7"/>',
 }
+
+
+def socials() -> list[tuple[str, str, str]]:
+    """(icon, name, url) of the agency's public channels; empty ones are skipped."""
+    items = [("instagram", "Instagram", AGENCY["instagram"]), ("youtube", "YouTube", AGENCY["youtube"]),
+             ("tiktok", "TikTok", AGENCY["tiktok"]), ("tg", t("Telegram-канал", "Telegram kanalı"), TG_CHANNEL)]
+    return [(i, n, u) for i, n, u in items if u]
 
 
 def icon(name: str, cls: str = "icon") -> str:
@@ -403,7 +414,7 @@ def footer(with_dock: str | None = "home") -> str:
     extra_li = "".join(
         f'<li><a href="{h}">{label}</a></li>'
         for h, label in ((AGENCY["email"] and f'mailto:{AGENCY["email"]}', AGENCY["email"]), (TG_CHANNEL, t("Telegram-канал", "Telegram kanalı")),
-                         (AGENCY["youtube"], "YouTube"), (AGENCY["tiktok"], "TikTok"))
+                         (AGENCY["instagram"], "Instagram"), (AGENCY["youtube"], "YouTube"), (AGENCY["tiktok"], "TikTok"))
         if h
     )
     address: str = t(f'{AGENCY["address"]}, Мерсин', AGENCY["address_tr"]) if AGENCY["address"] else ""
@@ -631,6 +642,14 @@ def build_index() -> str:
         f'<a href="{hp["source"]}">{hp["author"]}</a>, <a href="{hp["license_url"]}">{hp["license"]}</a></figcaption>'
     )
 
+    social_links: str = "".join(
+        f'<li><a href="{u}" target="_blank" rel="noopener" aria-label="{n}" title="{n}">{icon(i)}</a></li>' for i, n, u in socials()
+    )
+    hero_social: str = (
+        f'<div class="hero__social"><p>{t("Видеообзоры квартир и жизнь в Мерсине", "Daire video turları ve Mersin’de yaşam")}</p>'
+        f'<ul aria-label="{t("Мы в соцсетях", "Sosyal medya hesaplarımız")}">{social_links}</ul></div>'
+    ) if social_links else ""
+
     cards = "".join(card(x, hidden=i >= 6) for i, x in enumerate(LOTS))
     cost_html: str = cost_section()
 
@@ -728,6 +747,7 @@ def build_index() -> str:
           <li>{icon('check')}{t('Договор на русском и турецком', 'Türkçe ve Rusça sözleşme')}</li>
           <li>{icon('check')}{t('Можно купить, не прилетая', 'Türkiye’ye gelmeden satın alma')}</li>
         </ul>
+        {hero_social}
       </div>
       <figure class="hero__photo">
         <picture>

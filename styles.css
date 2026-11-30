@@ -975,3 +975,27 @@ html:has(body.has-mbar), html:has(body.has-dock) { scroll-padding-bottom: 96px; 
 .hero__cap { max-width: calc(100% - 24px); line-height: 1.4; }
 .hero__cap a { color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.45); text-underline-offset: 2px; }
 .hero__cap a:hover { text-decoration-color: #fff; }
+
+/* ---------- Social channels on the first screen: small and quiet, below the actions ---------- */
+.hero__social { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.1); width: 100%; max-width: 420px; }
+.hero__social p { color: var(--night-sec); font-size: var(--t-xs); flex: 1 1 140px; }
+.hero__social ul { display: flex; gap: 8px; }
+.hero__social a {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.86); transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.hero__social a:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.hero__social .icon { width: 20px; height: 20px; }
+
+/* ---------- Wide screens: the content column follows the window up to 1600px instead of stopping at 1280px ---------- */
+:root { --gutter: clamp(16px, 0.5rem + 2vw, 48px); }
+.wrap { max-width: 1600px; }
+@media (min-width: 960px) { .hero__photo { height: clamp(560px, 38vw, 720px); } }
+@media (min-width: 1400px) {
+  .grid { gap: 40px 32px; }
+  .obj { grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; }
+  .hero__grid { gap: 64px; }
+  /* 4:5 portraits grow taller than the office card next to them on wide screens */
+  .person__photo { aspect-ratio: 1 / 1; object-position: 50% 18%; }
+}
+

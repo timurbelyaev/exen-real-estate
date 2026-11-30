@@ -551,3 +551,21 @@ def test_text_font_draws_turkish_letters_with_their_marks() -> None:
         for ch in "ğĞşŞİ":
             glyph = font["glyf"][cmap[ord(ch)]]
             assert not glyph.isComposite() or len(glyph.components) >= 2, f"{f}: {ch} has no diacritic"
+
+
+@pytest.mark.parametrize("name", ["index.html", "tr/index.html"])
+def test_hero_lists_the_social_channels_quietly(desk: Page, base: str, name: str) -> None:
+    desk.goto(base + name, wait_until="networkidle")
+    links = desk.locator(".hero__social a")
+    hrefs: list[str] = [links.nth(i).get_attribute("href") or "" for i in range(links.count())]
+    assert any("instagram.com" in h for h in hrefs) and any("youtube.com" in h for h in hrefs) and any("tiktok.com" in h for h in hrefs)
+    assert all(links.nth(i).get_attribute("aria-label") for i in range(links.count())), "icon-only links need a name"
+    # Below the two main buttons, not competing with them
+    assert links.first.bounding_box()["y"] > desk.locator(".hero__actions").bounding_box()["y"]
+
+
+def test_desktop_uses_the_width_of_a_large_screen(browser: Browser, base: str) -> None:
+    ctx, page, _ = open_page(browser, base, "index.html", {"viewport": {"width": 1920, "height": 1080}})
+    width: float = page.locator(".header .wrap").bounding_box()["width"]
+    ctx.close()
+    assert width >= 1560, f"content column is only {width}px on a 1920px screen"
